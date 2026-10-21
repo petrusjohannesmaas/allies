@@ -20,8 +20,7 @@
     {#each screens as item (item.screen)}
       <button
         type="button"
-        class="btn"
-        class:btn-primary={navigation.screen === item.screen}
+        class="btn btn-nav"
         aria-current={navigation.screen === item.screen ? 'page' : undefined}
         onclick={() => open(item.screen)}
       >

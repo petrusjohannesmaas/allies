@@ -11,6 +11,9 @@
   --border: #e4e0da;
   --accent: #b4552d;
   --accent-fg: #ffffff;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-fg: #ffffff;
   --danger: #b02a2a;
   --radius: 0.5rem;
 }
@@ -25,6 +28,9 @@
   --color-line: var(--border);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
   --color-danger: var(--danger);
 }
 
@@ -90,6 +96,26 @@
 
   .btn-danger {
     color: var(--danger);
+  }
+
+  /* The screen buttons in the top bar. The open screen is filled blue. */
+  .btn-nav {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .btn-nav:hover {
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  }
+
+  .btn-nav[aria-current="page"] {
+    background-color: var(--primary);
+    color: var(--primary-fg);
+  }
+
+  .btn-nav[aria-current="page"]:hover {
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
   }
 
   .card {
