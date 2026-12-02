@@ -1,74 +1,30 @@
-# Allies
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="Allies logo" width="96" height="96">
+</p>
 
-Allies is a desktop app for one person on one machine. It keeps the people who
-matter to you: what you know about each of them, what you did together, the
-dates worth remembering, and a journal of your days.
+<h1 align="center">Allies</h1>
 
-Everything stays on your computer. The app makes no network request, needs no
-server and has no login.
+<p align="center">A private contact manager for freelancers, for the people you work with and the work you plan with them.</p>
 
 ## What it does
 
-A narrow sidebar of icons holds Home, Missions, Interactions and Calendar, with
-Settings and a Log out button (not available yet) at the bottom. Missions and
-Calendar are placeholders for now, and Interactions shows the journal.
+Allies keeps what you know about each person, what you did together and what you plan to do next. It is for one person on one machine. It makes no network requests, needs no server and has no login.
 
-**Home.** Your contacts. Add a contact with a picture, a category,
-names, an email, a phone number, a birthday and tags. You edit or delete a
-contact on their own page. Type part of a name in the search box at the top to
-find one. The top right holds a bell, the light and dark switch and your
-profile.
+- Home lists your contacts, with search. Each contact has a picture, a category, names, an email, a phone number, a birthday and tags.
+- A contact's page holds their partner and children (picked from your contacts), how you met, their work, food preferences, notes, addresses, reminders, and the calls and activities you logged.
+- Missions belong to a contact. Each has a description, an optional due date and an ordered list of tasks you tick off.
+- The journal shows what you wrote, newest first, with a rating for each day. Every call and activity you log appears there too.
+- Settings switches between system, light and dark mode and offers nine accent colours.
 
-**A contact.** Everything about one person on one page. A header holds the
-picture, name, category, email, phone number, birthday and tags, with the
-missions on the right. Cards below it hold:
+## Install
 
-- a significant other and children, both picked from your contacts
-- how you met, their work and their food preferences
-- notes, some of them marked as favourites
-- addresses and the one you call home
-- reminders, each with a date and an optional yearly repeat, shown inside the
-  app and nowhere else
-- phone calls and activities you logged, with the date each happened and when
-  you last spoke or did something together
+Download the latest `.deb` from [Releases](https://github.com/petrusjohannesmaas/allies/releases/latest) and install it:
 
-Each block is read-only until you click its pencil. A Save button appears once
-you change something, and leaving the block discards unsaved changes.
-
-Deleting a contact takes everything it owns with it, its picture file included.
-
-**A mission.** Opens from the Missions box on a contact's page. A mission has a
-description, an optional due date and an ordered list of tasks. Tick a task to
-cross it out, and move tasks up and down to reorder them. The Missions box
-lists missions soonest due first, with progress such as "2 of 5".
-
-**Journal (under Interactions).** What you wrote, newest first, with the month and year above each
-run of rows. Rate a day once with one of three faces. Every call and activity
-you log appears here as well, marked as created automatically and naming the
-contact it was with, and goes away with the call or activity itself. There is
-no way to delete one of those rows from the journal.
-
-**Settings.** Appearance, Email, Info, Profile and Data. Under Appearance,
-choose System, Light or Dark and pick one of nine accent colours, which tints
-the sidebar's open item and fills the buttons. The choice is saved and kept when
-the app restarts. Info shows the logo credit. Email, Profile and Data are
-placeholders for now.
-
-## Install it
-
-You need Node.js, Rust and the Tauri build dependencies. On Debian or Ubuntu
-that means `build-essential`, `curl`, `file`, `libwebkit2gtk-4.1-dev`,
-`libxdo-dev`, `libssl-dev`, `librsvg2-dev` and `patchelf`.
-
-```
-npm install
-npm run desktop:install
+```bash
+sudo apt install ./Allies_*_amd64.deb
 ```
 
-The script builds a release binary, backs up your data folder, and puts the app
-in your launcher. It needs no sudo. Close the app before you run it again.
-
-## Where your data lives
+## Your data
 
 Everything is in one folder:
 
@@ -78,31 +34,44 @@ Everything is in one folder:
   pictures/     one image file per contact picture
 ```
 
-The app starts with no data, so a new database comes up empty.
+To back up, copy the folder. To restore, close the app and copy the backup back in its place.
 
-## Back it up
+## Build from source
 
-Copy that folder. To restore, close the app, move your current folder aside and
-copy the backup back in its place.
+You need Node.js, Rust and the Tauri build dependencies. On Debian or Ubuntu:
 
-`npm run desktop:install` backs the folder up on every run and keeps the five
-newest copies next to it as `privatelink.allies.backup-<timestamp>`.
+```bash
+sudo apt install build-essential curl file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev patchelf
+```
+
+Then:
+
+```bash
+npm install
+npm run tauri dev                      # run the app with hot reload
+npm run tauri build -- --bundles deb   # build a .deb in src-tauri/target/release/bundle/deb/
+```
 
 ## Tests
 
-```
-npm test                  frontend and data tests, on an in-memory database
-npm run check             type checks
-npm run test:e2e          the scenarios in features/, against a debug build
-cargo test --manifest-path src-tauri/Cargo.toml
+```bash
+npm test                                         # frontend and data tests on an in-memory database
+npm run check                                    # type checks
+npm run test:e2e                                 # the scenarios in features/, against a debug build
+cargo test --manifest-path src-tauri/Cargo.toml  # Rust tests
 ```
 
-The end-to-end run opens real windows under `xvfb-run`, and needs `xvfb`
-installed.
+The end-to-end tests open real windows and need `xvfb` when no display is available.
 
-`DESIGN.md` describes the architecture, the schema and the decisions behind
-them.
+## Built with
+
+- Tauri 2 and Rust, with SQLite
+- Svelte 5 and TypeScript
+- Tailwind CSS 4 and shadcn-svelte
+- Vitest, WebdriverIO and Cucumber
+
+`DESIGN.md` describes the architecture, the schema and the decisions behind them.
 
 ## Licence
 
-See `LICENSE`.
+See [LICENSE](LICENSE).
