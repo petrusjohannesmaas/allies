@@ -7,15 +7,20 @@
   import { formatDate, today } from '../lib/dates';
   import { db } from '../lib/db';
   import { listFollowUps, markDone, type AgendaItem } from '../lib/repo/agenda';
+  import type { Contact } from '../lib/repo/contacts';
 
   // The bell on Home. It has a dot while something is due and not marked as
   // done, and a click lists those items, the oldest first.
+  let { contacts }: { contacts: Contact[] } = $props();
+
   let items = $state<AgendaItem[]>([]);
   let loaded = $state(false);
   let open = $state(false);
   let anchor = $state<HTMLElement | null>(null);
 
   $effect(() => {
+    // Read again when the contacts change, which can add or remove an item.
+    void contacts;
     void reload();
   });
 

@@ -2,14 +2,17 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { tick } from 'svelte';
 import { beforeEach, describe, expect, it } from 'vitest';
 import Home from './Home.svelte';
+import { today } from '$lib/dates';
 import { db } from '$lib/db';
 import { home } from '$lib/home.svelte';
 import { addContact, blankInput } from '$lib/repo/contacts';
+import { addReminder } from '$lib/repo/reminders';
 
 async function reset() {
   const connection = await db();
   await connection.execute('DELETE FROM contacts');
   home.selectedId = null;
+  home.chip = 'all';
   return connection;
 }
 
@@ -98,5 +101,39 @@ describe('the chips', () => {
 
     expect(screen.getByTestId('contacts-list').textContent?.trim()).toBe('No favourites yet');
     expect(screen.getByTestId('panel-name').textContent).toBe('Ada');
+  });
+});
+
+describe('the bell', () => {
+  it('deleting a contact takes their follow-ups off the bell', async () => {
+    const connection = await reset();
+    const ada = await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+    await addReminder(connection, ada, today(), 'Send the notes', false);
+
+    render(Home);
+    await screen.findByTestId('notifications-dot');
+    await fireEvent.keyDown(await screen.findByTestId('contact-row-menu'), { key: 'Enter' });
+    await fireEvent.keyDown(await screen.findByTestId('row-delete'), { key: 'Enter' });
+    await fireEvent.click(await screen.findByTestId('row-confirm-delete'));
+
+    await screen.findByTestId('contacts-empty');
+    await waitFor(() => expect(screen.queryByTestId('notifications-dot')).toBeNull());
+  });
+
+  it('an imported birthday shows on the bell', async () => {
+    await reset();
+    const day = today().slice(4);
+    const year = day === '-02-29' ? '1992' : '1990';
+    const card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Hopper;Grace;;;', `BDAY:${year}${day}`, 'END:VCARD', ''].join('\r\n');
+
+    render(Home);
+    await screen.findByTestId('contacts-empty');
+    expect(screen.queryByTestId('notifications-dot')).toBeNull();
+    await fireEvent.change(screen.getByTestId('import-contacts-file'), {
+      target: { files: [new File([card], 'contacts.vcf')] },
+    });
+
+    await waitFor(() => expect(screen.getByTestId('contact-file-message').textContent).toBe('1 added and 0 skipped.'));
+    await screen.findByTestId('notifications-dot');
   });
 });

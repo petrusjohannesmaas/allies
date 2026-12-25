@@ -139,7 +139,7 @@
     onopenprofile={() => openSettings('profile')}
   >
     {#snippet special()}
-      <FollowUps />
+      <FollowUps {contacts} />
     {/snippet}
     <div class="w-full max-w-md">
       <SearchBox />
