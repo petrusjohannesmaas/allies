@@ -47,12 +47,30 @@ fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0007_favourite_contacts.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "contact import",
+            sql: include_str!("../migrations/0008_contact_import.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
+}
+
+/// Writes the export where the user chose in the save window. The fs plugin is
+/// limited to the pictures folder, so this writes contact files and nothing else.
+#[tauri::command]
+fn write_contact_file(path: std::path::PathBuf, text: String) -> Result<(), String> {
+    if !path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("vcf")) {
+        return Err("Choose a file name ending in .vcf.".to_string());
+    }
+    std::fs::write(path, text).map_err(|error| error.to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![write_contact_file])
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::new().build())

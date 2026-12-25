@@ -28,6 +28,11 @@ export function formatDate(day: string): string {
   return `${date} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** A date with no year, such as month 4 and day 15, reads as "15 April". */
+export function formatDayAndMonth(month: number, day: number): string {
+  return `${day} ${MONTHS[month - 1]}`;
+}
+
 /** How long ago a timestamp was, for the list on Home. A week or more reads as the date. */
 export function formatTimeSince(timestamp: string | null, now: Date): string {
   if (timestamp === null) return '';

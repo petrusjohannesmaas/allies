@@ -40,6 +40,8 @@
     onadd,
     onpage,
     onchange,
+    onimport,
+    onexport,
   }: {
     contacts: Contact[];
     selectedId: number | null;
@@ -50,7 +52,19 @@
     onpage: (page: number | null) => void;
     /** A row's menu changed a contact, so the list is read again. */
     onchange: () => void | Promise<void>;
+    onimport: (file: File) => void | Promise<void>;
+    onexport: () => void | Promise<void>;
   } = $props();
+
+  let importField = $state<HTMLInputElement | null>(null);
+
+  function picked(event: Event) {
+    const field = event.currentTarget as HTMLInputElement;
+    const file = field.files?.[0];
+    // Cleared, so choosing the same file again imports it again.
+    field.value = '';
+    if (file) void onimport(file);
+  }
 
   // The list measures itself, so a page holds as many rows or cards as fit. A
   // size of 0 means the list is not laid out yet, so everything shows until it
@@ -116,6 +130,10 @@
   const sortLabel = $derived(sorts.find(({ id }) => id === home.sort)!.label);
 </script>
 
+{#snippet importButton()}
+  <Button variant="outline" data-testid="import-contacts" onclick={() => importField?.click()}><Download aria-hidden="true" />Import</Button>
+{/snippet}
+
 {#snippet star(contact: Contact)}
   {#if contact.is_favourite === 1}
     <Star class="size-3.5 shrink-0 fill-current text-primary" aria-label="Favourite" data-testid="contact-row-star" />
@@ -123,10 +141,14 @@
 {/snippet}
 
 <section class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="contacts-column">
+  <input type="file" accept=".vcf" class="hidden" data-testid="import-contacts-file" bind:this={importField} onchange={picked} />
   {#if contacts.length === 0}
     <div class="flex flex-1 flex-col items-start gap-3" data-testid="contacts-empty">
       <p class="text-sm text-muted-foreground">No contacts yet. Add the first one.</p>
-      <Button data-testid="add-contact" onclick={onadd}><Plus aria-hidden="true" />Add contact</Button>
+      <div class="flex gap-2">
+        <Button data-testid="add-contact" onclick={onadd}><Plus aria-hidden="true" />Add contact</Button>
+        {@render importButton()}
+      </div>
     </div>
   {:else}
     <div class="mb-3 flex items-center gap-2">
@@ -270,8 +292,8 @@
     <div class="mt-3 flex items-center gap-2">
       <span class="text-sm text-muted-foreground" data-testid="contact-count">{contacts.length} {contacts.length === 1 ? 'contact' : 'contacts'}</span>
       <Button variant="outline" data-testid="add-contact" onclick={onadd}><UserPlus aria-hidden="true" />Add contact</Button>
-      <Button variant="outline"><Download aria-hidden="true" />Import</Button>
-      <Button variant="outline"><Upload aria-hidden="true" />Export</Button>
+      {@render importButton()}
+      <Button variant="outline" data-testid="export-contacts" onclick={onexport}><Upload aria-hidden="true" />Export</Button>
       <div class="ml-auto flex items-center gap-1">
         <IconButton label="Previous page" disabled={view.page <= 1} onclick={() => onpage(view.page - 1)}><ChevronLeft aria-hidden="true" /></IconButton>
         <span class="px-2 text-sm" data-testid="pager">{view.page} / {view.pages}</span>

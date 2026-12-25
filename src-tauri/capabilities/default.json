@@ -10,6 +10,7 @@
     "sql:default",
     "store:default",
     "sql:allow-execute",
+    "dialog:allow-save",
     {
       "identifier": "opener:allow-open-url",
       "allow": [{ "url": "https://wa.me/*" }, { "url": "mailto:*" }]

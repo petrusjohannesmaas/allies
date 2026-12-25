@@ -9,6 +9,8 @@
   import SearchBox from '../components/SearchBox.svelte';
   import { db } from '../lib/db';
   import { home, pickContact } from '../lib/home.svelte';
+  import { chooseSavePath, writeTextFile } from '../lib/platform';
+  import { contactsForExport, importContacts } from '../lib/repo/contact-import';
   import {
     addContactWithPicture,
     getContactCard,
@@ -17,6 +19,7 @@
     type ContactCard,
     type ContactFormResult,
   } from '../lib/repo/contacts';
+  import { decodeVcards, writeVcards } from '../lib/vcard';
 
   // Home is the contact list beside a panel that always shows one contact,
   // under the shared header. Allies has no profile yet, so the menu offers to
@@ -27,6 +30,9 @@
   let card = $state<ContactCard | null>(null);
   let mode = $state<'list' | 'add'>('list');
   let failure = $state('');
+  // How the last import or export went.
+  let fileMessage = $state('');
+  let fileFailure = $state('');
   // The page the arrows asked for. It lives here so it survives the Add contact
   // form replacing the list, and null means the page that holds the panel's contact.
   let requestedPage = $state<number | null>(null);
@@ -70,6 +76,32 @@
     }
   }
 
+  async function importFile(file: File) {
+    fileMessage = '';
+    fileFailure = '';
+    try {
+      const text = decodeVcards(new Uint8Array(await file.arrayBuffer()));
+      const { added, skipped } = await importContacts(await db(), text);
+      await reload();
+      requestedPage = null;
+      fileMessage = `${added} added and ${skipped} skipped.`;
+    } catch (error) {
+      fileFailure = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  async function exportFile() {
+    fileMessage = '';
+    fileFailure = '';
+    try {
+      const path = await chooseSavePath('contacts', 'vcf');
+      if (path === null) return;
+      await writeTextFile(path, writeVcards(await contactsForExport(await db())));
+    } catch (error) {
+      fileFailure = error instanceof Error ? error.message : String(error);
+    }
+  }
+
   function toggleTheme() {
     void settings.setTheme(settings.resolvedTheme === 'dark' ? 'light' : 'dark');
   }
@@ -89,6 +121,12 @@
       <SearchBox />
     </div>
   </HomeHeader>
+
+  {#if fileFailure}
+    <p class="mt-3 text-sm text-destructive" role="alert" data-testid="contact-file-failure">{fileFailure}</p>
+  {:else if fileMessage}
+    <p class="mt-3 text-sm text-muted-foreground" role="status" data-testid="contact-file-message">{fileMessage}</p>
+  {/if}
 
   {#if loaded}
     <div class="mt-4 flex min-h-0 flex-1 gap-4">
@@ -111,6 +149,8 @@
           onadd={() => (mode = 'add')}
           onpage={(page) => (requestedPage = page)}
           onchange={reload}
+          onimport={importFile}
+          onexport={exportFile}
         />
       {/if}
       <ContactPanel {card} />
