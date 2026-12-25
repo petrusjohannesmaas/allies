@@ -6,7 +6,7 @@
   import InteractionForm from '../components/InteractionForm.svelte';
   import { db } from '$lib/db';
   import { formatDate, formatMonth, monthOf } from '$lib/dates';
-  import { openContact } from '$lib/navigation.svelte';
+  import { goBack, navigation, openContact } from '$lib/navigation.svelte';
   import { listContacts, type Contact } from '$lib/repo/contacts';
   import {
     addInteraction,
@@ -49,6 +49,8 @@
 
   async function add(input: InteractionInput) {
     await addInteraction(await db(), input);
+    // A form a contact button filled in is now logged, so it is no longer to be cancelled.
+    navigation.interaction = null;
     await reload(filter);
   }
 
@@ -76,7 +78,7 @@
     {:else if contacts}
       <Card.Root class="px-4">
         <h2 class="section-title">Add an interaction</h2>
-        <InteractionForm {contacts} onsave={add} />
+        <InteractionForm {contacts} onsave={add} filled={navigation.interaction} oncancel={navigation.interaction ? goBack : undefined} />
       </Card.Root>
     {/if}
 

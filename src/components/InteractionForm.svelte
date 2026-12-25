@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Plus } from '@lucide/svelte';
+  import { Plus, X } from '@lucide/svelte';
+  import { untrack } from 'svelte';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { Textarea } from '$lib/components/ui/textarea';
@@ -7,14 +8,27 @@
   import { labelFor } from '$lib/categories';
   import { today } from '$lib/dates';
   import { fieldClass } from '$lib/field';
+  import type { InteractionDraft } from '$lib/navigation.svelte';
   import type { Contact } from '$lib/repo/contacts';
   import { INTERACTION_KINDS, KIND_LABELS, type InteractionInput, type InteractionKind } from '$lib/repo/interactions';
   import ContactSelect from './ContactSelect.svelte';
 
-  let { contacts, onsave }: { contacts: Contact[]; onsave: (input: InteractionInput) => Promise<void> } = $props();
+  let {
+    contacts,
+    onsave,
+    filled = null,
+    oncancel,
+  }: {
+    contacts: Contact[];
+    onsave: (input: InteractionInput) => Promise<void>;
+    /** What the form starts with. Later changes to it are ignored. */
+    filled?: InteractionDraft | null;
+    /** Given only when the form can be cancelled, which shows the button. */
+    oncancel?: () => void;
+  } = $props();
 
-  let contactId = $state<number | null>(null);
-  let kind = $state<InteractionKind>('call');
+  let contactId = $state<number | null>(untrack(() => filled?.contactId ?? null));
+  let kind = $state<InteractionKind>(untrack(() => filled?.kind ?? 'call'));
   let date = $state(today());
   let category = $state<string>(ACTIVITY_CATEGORIES[0]);
   let description = $state('');
@@ -58,5 +72,10 @@
     </select>
   {/if}
   <Textarea class="col-span-3" rows={2} aria-label="Description" data-testid="interaction-description" placeholder="What happened?" bind:value={description} />
-  <Button type="submit" class="justify-self-start" data-testid="save-interaction"><Plus aria-hidden="true" />Add</Button>
+  <div class="col-span-3 flex gap-2">
+    <Button type="submit" data-testid="save-interaction"><Plus aria-hidden="true" />Add</Button>
+    {#if oncancel}
+      <Button variant="outline" data-testid="cancel-interaction" onclick={oncancel}><X aria-hidden="true" />Cancel</Button>
+    {/if}
+  </div>
 </form>

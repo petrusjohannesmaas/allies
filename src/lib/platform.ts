@@ -4,6 +4,7 @@ import Database from '@tauri-apps/plugin-sql';
 import { mkdir, readFile, remove, writeFile } from '@tauri-apps/plugin-fs';
 import { appConfigDir, BaseDirectory, join } from '@tauri-apps/api/path';
 import { LazyStore } from '@tauri-apps/plugin-store';
+import { openUrl } from '@tauri-apps/plugin-opener';
 
 /** A connection to the database the SQL plugin opened for the app. */
 export type PluginDatabase = Database;
@@ -73,4 +74,26 @@ export async function saveSettings(values: { theme: string; accent: string }): P
   await settingsFile.set('theme', values.theme);
   await settingsFile.set('accent', values.accent);
   await settingsFile.save();
+}
+
+/** What an end-to-end build records on the page instead of leaving the app, for a scenario to read. */
+export type AlliesE2e = {
+  /** The addresses the app asked to open, oldest first. */
+  opened: string[];
+};
+
+declare global {
+  interface Window {
+    __alliesE2e?: AlliesE2e;
+  }
+}
+
+/** Hands an address to the program that opens it. The capability allows WhatsApp links and email addresses only. */
+export async function openLink(url: string): Promise<void> {
+  if (import.meta.env.VITE_E2E) {
+    window.__alliesE2e ??= { opened: [] };
+    window.__alliesE2e.opened.push(url);
+    return;
+  }
+  await openUrl(url);
 }

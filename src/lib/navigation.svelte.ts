@@ -1,13 +1,20 @@
 import type { SettingsSectionId } from '$lib/components/shell';
 import { monthOf, today } from '$lib/dates';
+import type { InteractionKind } from '$lib/repo/interactions';
 
 // The open screen, what it shows and the places behind it. Runes only work in a .svelte.ts file,
 // which is why the shell's state lives here rather than in App.svelte.
 //
 // The sidebar reaches Home (the contacts), Missions, Interactions, Calendar
-// and Settings. A contact opens from Home, the search box or Interactions, and
+// and Settings. Home's contact buttons also open Interactions. A contact opens from Home, the search box or Interactions, and
 // a mission opens from Missions or its contact's page.
 export type Screen = 'home' | 'contact' | 'mission' | 'missions' | 'interactions' | 'calendar' | 'settings';
+
+/** What the add form on Interactions starts with when a contact button on Home opened it. */
+export interface InteractionDraft {
+  contactId: number;
+  kind: InteractionKind;
+}
 
 /** A screen and what it shows, so that back can return to it. */
 interface Place {
@@ -23,6 +30,8 @@ export const navigation = $state({
   settingsSection: 'appearance' as SettingsSectionId,
   /** The month the Calendar shows, kept here so the way back returns to it. */
   month: monthOf(today()),
+  /** The interaction being filled in, until it is saved or another screen is opened from the sidebar. */
+  interaction: null as InteractionDraft | null,
   /** Counts sidebar clicks. App re-opens the screen on each one. */
   visit: 0,
   /** The places a contact or mission page was opened from, the latest last. */
@@ -37,6 +46,7 @@ export function open(screen: Screen) {
   navigation.screen = screen;
   navigation.visit += 1;
   navigation.behind = [];
+  navigation.interaction = null;
   if (screen === 'calendar') navigation.month = monthOf(today());
   if (screen === 'settings') navigation.settingsSection = 'appearance';
 }
@@ -68,6 +78,13 @@ export function openMission(contactId: number, missionId: number) {
   navigation.contactId = contactId;
   navigation.missionId = missionId;
   navigation.screen = 'mission';
+}
+
+/** Opens Interactions with its add form filled in, from a contact button on Home. */
+export function openInteractionForm(draft: InteractionDraft) {
+  remember();
+  navigation.interaction = draft;
+  navigation.screen = 'interactions';
 }
 
 /** Returns to the place behind, or Home when there is none. */

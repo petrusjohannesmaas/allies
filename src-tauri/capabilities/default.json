@@ -11,6 +11,10 @@
     "store:default",
     "sql:allow-execute",
     {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://wa.me/*" }, { "url": "mailto:*" }]
+    },
+    {
       "identifier": "fs:allow-mkdir",
       "allow": [{ "path": "$APPCONFIG/pictures" }]
     },
