@@ -119,6 +119,26 @@ describe('readVcards', () => {
     expect(ada.note).toContain('ada@work.example.com');
     expect(ada.note).toContain('15 April');
   });
+
+  it("keeps the card's own note before what does not fit", () => {
+    const file = card(
+      'VERSION:3.0',
+      'N:Lovelace;Ada;;;',
+      'NOTE:Met at the book fair\\, June.\\nLikes tea.',
+      'TEL:082 123 4567',
+      'TEL:083 000 0001',
+    );
+
+    const [ada] = readVcards(file);
+
+    expect(ada.note).toBe('Met at the book fair, June.\nLikes tea.\nPhone: 083 000 0001');
+  });
+
+  it('leaves the note empty when there is nothing to keep', () => {
+    const [ada] = readVcards(card('VERSION:3.0', 'N:Lovelace;Ada;;;', 'NOTE:'));
+
+    expect(ada.note).toBe('');
+  });
 });
 
 describe('readVcards on another file', () => {

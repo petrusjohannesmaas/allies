@@ -21,7 +21,7 @@ export interface VcardContact {
   category: Category;
   tags: string[];
   addresses: VcardAddress[];
-  /** What a file holds that has no field. Export does not write it. */
+  /** The file's own note, then what has no field. Export does not write it. */
   note: string;
 }
 
@@ -206,7 +206,11 @@ function readCard(card: Property[]): VcardContact {
 
   const category = unescapeText(first('X-ALLIES-CATEGORY')).toLowerCase();
 
-  const notes = [...phones.slice(1).map((phone) => `Phone: ${phone}`), ...emails.slice(1).map((email) => `Email: ${email}`)];
+  const notes = [
+    ...all('NOTE').map((property) => unescapeText(property.value)).filter(Boolean),
+    ...phones.slice(1).map((phone) => `Phone: ${phone}`),
+    ...emails.slice(1).map((email) => `Email: ${email}`),
+  ];
 
   // "1990-04-15", "19900415" and either with a time. "--04-15" has no year.
   const born = unescapeText(first('BDAY'));
