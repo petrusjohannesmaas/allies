@@ -9,7 +9,7 @@
   import Notes from '../components/Notes.svelte';
   import Reminders from '../components/Reminders.svelte';
   import { db, type Db } from '../lib/db';
-  import { goBackFromContact, navigation } from '../lib/navigation.svelte';
+  import { backLabel, goBack, navigation } from '../lib/navigation.svelte';
   import { deleteContact, fullName, getContact, markViewed, updateContactWithPicture, type Contact, type ContactFormResult } from '../lib/repo/contacts';
   import { listTags } from '../lib/repo/details';
 
@@ -52,7 +52,7 @@
     try {
       await deleteContact(await db(), contact);
       confirming = false;
-      goBackFromContact();
+      goBack();
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
     }
@@ -64,7 +64,7 @@
     <p class="text-sm text-muted-foreground" data-testid="contact-missing">That contact is gone.</p>
   {:else if contact}
     <div class="mb-4 flex items-center justify-between gap-2">
-      <Button variant="outline" data-testid="back-to-contacts" onclick={goBackFromContact}><ArrowLeft aria-hidden="true" />All contacts</Button>
+      <Button variant="outline" data-testid="back-to-contacts" onclick={goBack}><ArrowLeft aria-hidden="true" />{backLabel()}</Button>
       {#if confirming}
         <div class="flex items-center gap-2">
           <span class="text-sm">Delete {fullName(contact)}?</span>

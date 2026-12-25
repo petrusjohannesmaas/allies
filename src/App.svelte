@@ -8,6 +8,7 @@
   import Home from './screens/Home.svelte';
   import Interactions from './screens/Interactions.svelte';
   import Mission from './screens/Mission.svelte';
+  import Missions from './screens/Missions.svelte';
   import Settings from './screens/Settings.svelte';
 
   const home: NavItem = { id: 'home', label: 'Home', icon: House };
@@ -46,10 +47,7 @@
       {:else if navigation.screen === 'mission'}
         <Mission />
       {:else if navigation.screen === 'missions'}
-        <section class="p-6" data-testid="screen-missions">
-          <h1 class="text-xl font-semibold">Missions</h1>
-          <div class="mt-6"><Placeholder title="Missions" note="Every mission with its ally's avatar. Not built yet." /></div>
-        </section>
+        <Missions />
       {:else if navigation.screen === 'interactions'}
         <Interactions />
       {:else if navigation.screen === 'calendar'}

@@ -260,3 +260,27 @@ describe('migration 0005', () => {
     ]);
   });
 });
+
+describe('migration 0006', () => {
+  it('migration 0006 marks nothing as done', async () => {
+    const { db, applyMigration } = steppedDb();
+    for (const index of [0, 1, 2, 3, 4]) applyMigration(index);
+    await db.execute("INSERT INTO contacts (id, category, first_name, birthday) VALUES (1, 'friend', 'Ada', '1990-12-10')");
+    await db.execute("INSERT INTO missions (id, contact_id, description, due_date) VALUES (1, 1, 'Quote', '2027-01-10')");
+    await db.execute("INSERT INTO reminders (id, contact_id, description, remind_on) VALUES (1, 1, 'Call Ada', '2027-01-12')");
+    const rows = async () => [
+      await db.select('SELECT * FROM contacts'),
+      await db.select('SELECT * FROM missions'),
+      await db.select('SELECT * FROM reminders'),
+    ];
+    const [contacts, missions, reminders] = await rows();
+
+    applyMigration(5);
+
+    expect(await rows()).toEqual([
+      [{ ...(contacts[0] as object), birthday_done_on: null }],
+      [{ ...(missions[0] as object), done_at: null }],
+      [{ ...(reminders[0] as object), done_on: null }],
+    ]);
+  });
+});

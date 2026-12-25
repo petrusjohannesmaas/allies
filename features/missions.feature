@@ -50,3 +50,17 @@ Feature: Missions
     Then the contact page shows "Ada Lovelace"
     And no missions are listed
     And the tasks table holds 0 rows
+
+  Scenario: Plan and finish a mission from the Missions screen
+    Given the app has just started
+    And a contact named "Ada Lovelace" exists
+    When I open the "Missions" screen
+    And I add the mission "Send the quote" for "Ada Lovelace" on Missions
+    Then the Missions screen lists "Send the quote" for "Ada Lovelace"
+    When I open "Send the quote" from the Missions screen
+    And I mark the mission as done
+    And I go back from the mission
+    Then the "Missions" screen is open
+    And the Missions screen does not list "Send the quote"
+    When I show the done missions
+    Then the Missions screen lists "Send the quote" for "Ada Lovelace"

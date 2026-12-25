@@ -7,8 +7,9 @@
   import { labelFor } from '$lib/categories';
   import { today } from '$lib/dates';
   import { fieldClass } from '$lib/field';
-  import { fullName, type Contact } from '$lib/repo/contacts';
+  import type { Contact } from '$lib/repo/contacts';
   import { INTERACTION_KINDS, KIND_LABELS, type InteractionInput, type InteractionKind } from '$lib/repo/interactions';
+  import ContactSelect from './ContactSelect.svelte';
 
   let { contacts, onsave }: { contacts: Contact[]; onsave: (input: InteractionInput) => Promise<void> } = $props();
 
@@ -42,12 +43,7 @@
     void save();
   }}
 >
-  <select class={fieldClass} aria-label="Contact" data-testid="interaction-contact" bind:value={contactId}>
-    <option value={null}>Choose a contact</option>
-    {#each contacts as contact (contact.id)}
-      <option value={contact.id}>{fullName(contact)}</option>
-    {/each}
-  </select>
+  <ContactSelect {contacts} testid="interaction-contact" bind:value={contactId} />
   <select class={fieldClass} aria-label="Kind" data-testid="interaction-kind" bind:value={kind}>
     {#each INTERACTION_KINDS as option (option)}
       <option value={option}>{KIND_LABELS[option]}</option>

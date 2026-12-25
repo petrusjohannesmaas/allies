@@ -53,7 +53,7 @@
             onclick={() => openMission(contactId, mission.id)}
           >
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm" data-testid="mission-text">{mission.description}</span>
+              <span class={['block truncate text-sm', mission.done_at && 'text-muted-foreground line-through']} data-testid="mission-text">{mission.description}</span>
               <span class="block text-xs text-muted-foreground" data-testid="mission-due">
                 {#if mission.due_date}Due {mission.due_date}{:else}No due date{/if}
               </span>
