@@ -1,3 +1,6 @@
+mod backup;
+
+use tauri::Manager;
 use tauri_plugin_sql::{Builder, Migration, MigrationKind};
 
 /// Every migration the app runs on `sqlite:allies.db`, oldest first. sqlx
@@ -66,10 +69,36 @@ fn write_contact_file(path: std::path::PathBuf, text: String) -> Result<(), Stri
     std::fs::write(path, text).map_err(|error| error.to_string())
 }
 
+/// Saves the database, pictures and settings to one file at the chosen path.
+#[tauri::command]
+async fn back_up(app: tauri::AppHandle, path: std::path::PathBuf) -> Result<(), String> {
+    let data_dir = app.path().app_config_dir().map_err(|error| error.to_string())?;
+    backup::write_backup(&data_dir, &path).await
+}
+
+/// Checks and unpacks a backup, then restarts the app, which swaps it in. It
+/// returns only when the file was refused.
+#[tauri::command]
+async fn restore(app: tauri::AppHandle, path: std::path::PathBuf) -> Result<(), String> {
+    let data_dir = app.path().app_config_dir().map_err(|error| error.to_string())?;
+    let newest = migrations().iter().map(|migration| migration.version).max().unwrap_or_default();
+    backup::stage_restore(&path, &data_dir, newest).await?;
+    app.restart()
+}
+
+/// Swaps in a staged restore. It is registered before the store and SQL
+/// plugins, because the SQL plugin opens the database while it loads.
+fn finish_restore() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("restore")
+        .setup(|app, _| Ok(backup::finish_restore(&app.path().app_config_dir()?)?))
+        .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![write_contact_file])
+        .invoke_handler(tauri::generate_handler![write_contact_file, back_up, restore])
+        .plugin(finish_restore())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())

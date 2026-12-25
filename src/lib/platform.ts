@@ -4,7 +4,7 @@ import Database from '@tauri-apps/plugin-sql';
 import { mkdir, readFile, remove, writeFile } from '@tauri-apps/plugin-fs';
 import { appConfigDir, BaseDirectory, join } from '@tauri-apps/api/path';
 import { invoke } from '@tauri-apps/api/core';
-import { save } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { openUrl } from '@tauri-apps/plugin-opener';
 
@@ -82,7 +82,7 @@ export async function saveSettings(values: { theme: string; accent: string }): P
 export type AlliesE2e = {
   /** The addresses the app asked to open, oldest first. */
   opened: string[];
-  /** Where a save window would have saved to, set by a scenario. */
+  /** What a save or open window would have chosen, set by a scenario. */
   path?: string;
 };
 
@@ -114,4 +114,20 @@ export async function chooseSavePath(name: string, extension: string): Promise<s
 /** Writes a contact file at the chosen path. The command refuses any path that does not end in `.vcf`. */
 export async function writeTextFile(path: string, text: string): Promise<void> {
   await invoke('write_contact_file', { path, text });
+}
+
+/** Asks which file to open. Null means the user closed the window without choosing. */
+export async function chooseOpenPath(extension: string): Promise<string | null> {
+  if (import.meta.env.VITE_E2E) return window.__alliesE2e?.path ?? null;
+  return open({ filters: [{ name: `${extension.toUpperCase()} files`, extensions: [extension] }] });
+}
+
+/** Saves the database, pictures and settings to one zip file. */
+export async function backUp(path: string): Promise<void> {
+  await invoke('back_up', { path });
+}
+
+/** Replaces the data with what the backup holds. The app restarts, so this returns only on a refusal, by throwing. */
+export async function restoreBackup(path: string): Promise<void> {
+  await invoke('restore', { path });
 }
