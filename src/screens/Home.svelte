@@ -11,6 +11,7 @@
   import { home, pickContact } from '../lib/home.svelte';
   import { chooseSavePath, writeTextFile } from '../lib/platform';
   import { contactsForExport, importContacts } from '../lib/repo/contact-import';
+  import { IMAGE_EXTENSIONS, pictureStore, pictureUrl } from '../lib/repo/pictures';
   import {
     addContactWithPicture,
     getContactCard,
@@ -22,8 +23,7 @@
   import { decodeVcards, writeVcards } from '../lib/vcard';
 
   // Home is the contact list beside a panel that always shows one contact,
-  // under the shared header. Allies has no profile yet, so the menu offers to
-  // add one.
+  // under the shared header.
   let contacts = $state<Contact[]>([]);
   let loaded = $state(false);
   let now = $state(new Date());
@@ -39,6 +39,30 @@
 
   $effect(() => {
     void reload();
+  });
+
+  // The profile picture as a blob URL, handed back when the picture changes or
+  // Home goes away. A file that cannot be read leaves the initials.
+  let photoUrl = $state<string | null>(null);
+
+  $effect(() => {
+    const name = settings.profile.picture;
+    if (!name) return;
+    let url: string | undefined;
+    let cancelled = false;
+    pictureStore
+      .read(name)
+      .then((bytes) => {
+        if (cancelled) return;
+        url = pictureUrl(bytes, IMAGE_EXTENSIONS[name.split('.').pop() ?? ''] ?? 'application/octet-stream');
+        photoUrl = url;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      photoUrl = null;
+      if (url) URL.revokeObjectURL(url);
+    };
   });
 
   // The panel's card follows the remembered contact.
@@ -111,7 +135,7 @@
   <HomeHeader
     dark={settings.resolvedTheme === 'dark'}
     ontoggletheme={toggleTheme}
-    profile={{ name: '', subtitle: '', photoUrl: null }}
+    profile={{ name: settings.profile.name, subtitle: settings.profile.subtitle, photoUrl }}
     onopenprofile={() => openSettings('profile')}
   >
     {#snippet special()}

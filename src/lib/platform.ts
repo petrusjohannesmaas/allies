@@ -52,6 +52,7 @@ function isMissingFile(error: unknown): boolean {
 export type SavedSettings = {
   theme?: unknown;
   accent?: unknown;
+  profile?: unknown;
 };
 
 // The store opens on first use, at an absolute path in the config folder next
@@ -67,14 +68,16 @@ async function settingsStore(): Promise<LazyStore> {
 
 export async function loadSettings(): Promise<SavedSettings> {
   const settingsFile = await settingsStore();
-  const [theme, accent] = await Promise.all([settingsFile.get('theme'), settingsFile.get('accent')]);
-  return { theme, accent };
+  const [theme, accent, profile] = await Promise.all(['theme', 'accent', 'profile'].map((key) => settingsFile.get(key)));
+  return { theme, accent, profile };
 }
 
-export async function saveSettings(values: { theme: string; accent: string }): Promise<void> {
+/** A key that is left out keeps what the file holds. */
+export async function saveSettings(values: { theme: string; accent: string; profile?: object }): Promise<void> {
   const settingsFile = await settingsStore();
   await settingsFile.set('theme', values.theme);
   await settingsFile.set('accent', values.accent);
+  if (values.profile) await settingsFile.set('profile', values.profile);
   await settingsFile.save();
 }
 
