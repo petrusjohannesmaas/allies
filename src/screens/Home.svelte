@@ -110,6 +110,7 @@
           onselect={(id) => (home.selectedId = id)}
           onadd={() => (mode = 'add')}
           onpage={(page) => (requestedPage = page)}
+          onchange={reload}
         />
       {/if}
       <ContactPanel {card} />

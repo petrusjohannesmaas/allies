@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, Trash2, X } from '@lucide/svelte';
+  import { untrack } from 'svelte';
   import { Button } from '$lib/components/ui/button';
   import About from '../components/About.svelte';
   import Activities from '../components/Activities.svelte';
@@ -9,7 +10,7 @@
   import Notes from '../components/Notes.svelte';
   import Reminders from '../components/Reminders.svelte';
   import { db, type Db } from '../lib/db';
-  import { backLabel, goBack, navigation } from '../lib/navigation.svelte';
+  import { backLabel, goBack, navigation, type ContactPart } from '../lib/navigation.svelte';
   import { deleteContact, fullName, getContact, markViewed, updateContactWithPicture, type Contact, type ContactFormResult } from '../lib/repo/contacts';
   import { listTags } from '../lib/repo/details';
 
@@ -18,6 +19,8 @@
   let missing = $state(false);
   let confirming = $state(false);
   let failure = $state('');
+  // The part the page was asked to open in edit mode.
+  let part = $state<ContactPart | null>(null);
 
   // Opening a page is what counts as viewing a contact, which orders Home's
   // recent contacts. The effect reads only the id, so
@@ -25,6 +28,11 @@
   $effect(() => {
     const id = navigation.contactId;
     if (id === null) return;
+    // Taken once, so coming back to the page does not reopen the editor.
+    untrack(() => {
+      part = navigation.edit;
+      navigation.edit = null;
+    });
     void (async () => {
       const connection = await db();
       await load(connection, id);
@@ -80,13 +88,13 @@
     {/if}
 
     <div class="mb-4">
-      <ContactHeader {contact} {tags} onsave={saveHeader} />
+      <ContactHeader {contact} {tags} onsave={saveHeader} startEditing={part === 'header'} />
     </div>
 
     <!-- The sketch's order, two cards to a row. The window is at least 1024 px wide, so there is no one-column layout. -->
     <div class="grid grid-cols-2 gap-4" data-testid="contact-grid">
       <About contactId={contact.id} />
-      <Notes contactId={contact.id} />
+      <Notes contactId={contact.id} startEditing={part === 'notes'} />
       <Calls contactId={contact.id} />
       <Activities contactId={contact.id} />
       <Addresses contactId={contact.id} />

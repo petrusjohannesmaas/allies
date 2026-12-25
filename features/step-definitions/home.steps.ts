@@ -346,3 +346,49 @@ Then('the panel shows the name of the highlighted row', async () => {
   expect(name).not.toBe('');
   expect(await panelName()).toBe(name);
 });
+
+const ROW_MENU = '[data-testid="row-menu"]';
+const CONFIRM = '[data-testid="row-delete-dialog"]';
+
+const row = (name: string) => `[data-testid="contact-row"][data-contact-name="${name}"]`;
+
+/** Selects the row, which is the one with the "⋯", and picks an item from its menu. */
+async function chooseFromRowMenu(name: string, item: string) {
+  await clickRow(name);
+  await $(`${row(name)} [data-testid="contact-row-menu"]`).click();
+  const choice = $(`${ROW_MENU} [data-testid="${item}"]`);
+  await choice.waitForDisplayed({ timeout: 5_000 });
+  await choice.click();
+}
+
+When(/^I mark "([^"]+)" as a favourite in the row menu$/, async (name: string) => {
+  await chooseFromRowMenu(name, 'row-favourite');
+});
+
+When(/^I choose Delete for "([^"]+)" in the row menu and (cancel|confirm)$/, async (name: string, answer: string) => {
+  await chooseFromRowMenu(name, 'row-delete');
+  const button = $(`${CONFIRM} [data-testid="row-${answer}-delete"]`);
+  await button.waitForDisplayed({ timeout: 5_000 });
+  await button.click();
+  await $(CONFIRM).waitForExist({ reverse: true, timeout: 5_000 });
+});
+
+Then(/^the row "([^"]+)" shows a star$/, async (name: string) => {
+  await $(`${row(name)} [data-testid="contact-row-star"]`).waitForExist({ timeout: 5_000 });
+});
+
+Then(/^the row "([^"]+)" is still listed$/, async (name: string) => {
+  await $(row(name)).waitForExist({ timeout: 5_000 });
+});
+
+Then(/^the row "([^"]+)" is gone$/, async (name: string) => {
+  await $(row(name)).waitForExist({ reverse: true, timeout: 5_000 });
+});
+
+When('I click the Notes pencil in the panel', async () => {
+  await $(`${PANEL} button[aria-label="Edit Notes"]`).click();
+});
+
+Then('the notes are in edit mode', async () => {
+  await $('[data-testid="screen-contact"] [data-testid="notes"] [data-testid="note-form"]').waitForExist({ timeout: 5_000 });
+});

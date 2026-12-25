@@ -76,7 +76,7 @@
     {@const contact = card.contact}
     <div class="flex min-h-0 flex-col gap-3 overflow-y-auto [&>*]:shrink-0" data-testid="contact-panel">
       <Card.Root class="relative items-center gap-2 p-4">
-        <div class="absolute top-2 right-2"><IconButton label="Edit contact"><Pencil aria-hidden="true" /></IconButton></div>
+        <div class="absolute top-2 right-2"><IconButton label="Edit contact" onclick={() => openContact(contact.id, 'header')}><Pencil aria-hidden="true" /></IconButton></div>
         <Avatar picture={contact.picture} name={fullName(contact)} size={96} />
         <h2 class="text-lg font-semibold" data-testid="panel-name">{fullName(contact)}</h2>
         <p class="text-sm text-muted-foreground">{contact.email ?? 'No email'}</p>
@@ -105,7 +105,7 @@
       <Card.Root class="gap-2 p-4">
         <div class="flex items-center justify-between">
           <h3 class="flex items-center gap-2 text-sm font-semibold"><Info class="size-4" aria-hidden="true" />About</h3>
-          <IconButton label="Edit About"><Pencil aria-hidden="true" /></IconButton>
+          <IconButton label="Edit About" onclick={() => openContact(contact.id, 'header')}><Pencil aria-hidden="true" /></IconButton>
         </div>
         <dl class="grid gap-2 text-sm">
           <div class="flex gap-3"><User class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><div class="min-w-0"><dt class="text-xs text-muted-foreground">Full name</dt><dd class="truncate">{fullName(contact)}</dd></div></div>
@@ -119,7 +119,7 @@
       <Card.Root class="gap-2 p-4">
         <div class="flex items-center justify-between">
           <h3 class="flex items-center gap-2 text-sm font-semibold"><StickyNote class="size-4" aria-hidden="true" />Notes</h3>
-          <IconButton label="Edit Notes"><Pencil aria-hidden="true" /></IconButton>
+          <IconButton label="Edit Notes" onclick={() => openContact(contact.id, 'notes')}><Pencil aria-hidden="true" /></IconButton>
         </div>
         <p class="line-clamp-4 text-sm {card.note ? '' : 'text-muted-foreground italic'}" data-testid="panel-note">{card.note ?? 'No notes yet'}</p>
       </Card.Root>

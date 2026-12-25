@@ -16,6 +16,9 @@ export interface InteractionDraft {
   kind: InteractionKind;
 }
 
+/** The part of a contact's page that can open in edit mode. */
+export type ContactPart = 'header' | 'notes';
+
 /** A screen and what it shows, so that back can return to it. */
 interface Place {
   screen: Screen;
@@ -27,6 +30,8 @@ export const navigation = $state({
   screen: 'home' as Screen,
   contactId: null as number | null,
   missionId: null as number | null,
+  /** The part the contact page opens in edit mode. The page clears it once used. */
+  edit: null as ContactPart | null,
   settingsSection: 'appearance' as SettingsSectionId,
   /** The month the Calendar shows, kept here so the way back returns to it. */
   month: monthOf(today()),
@@ -66,9 +71,10 @@ function remember() {
  * Opens a contact's page, which is the one screen the sidebar has no button for.
  * A contact opened from another contact's page takes that page's place.
  */
-export function openContact(contactId: number) {
+export function openContact(contactId: number, edit: ContactPart | null = null) {
   if (navigation.screen !== 'contact') remember();
   navigation.contactId = contactId;
+  navigation.edit = edit;
   navigation.screen = 'contact';
 }
 

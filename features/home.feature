@@ -143,3 +143,23 @@ Feature: Home
     When the window is 1024 by 480
     Then the panel scrolls inside itself
     And the list does not scroll
+
+  Scenario: Use the row menu
+    Given the app has just started
+    And a contact named "Ada Lovelace" exists
+    And a contact named "Grace Hopper" exists
+    When I open the "Home" screen
+    And I mark "Ada Lovelace" as a favourite in the row menu
+    Then the row "Ada Lovelace" shows a star
+    When I choose Delete for "Grace Hopper" in the row menu and cancel
+    Then the row "Grace Hopper" is still listed
+    When I choose Delete for "Grace Hopper" in the row menu and confirm
+    Then the row "Grace Hopper" is gone
+
+  Scenario: Edit notes from the panel
+    Given the app has just started
+    And a contact named "Ada Lovelace" exists
+    When I open the "Home" screen
+    And I click the Notes pencil in the panel
+    Then the contact page shows "Ada Lovelace"
+    And the notes are in edit mode

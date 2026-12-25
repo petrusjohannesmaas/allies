@@ -7,7 +7,7 @@
   import { db } from '$lib/db';
   import { addNote, deleteNote, listNotes, noteBodyIsUsable, setNoteFavourite, updateNote, type Note } from '$lib/repo/notes';
 
-  let { contactId }: { contactId: number } = $props();
+  let { contactId, startEditing = false }: { contactId: number; startEditing?: boolean } = $props();
 
   let notes = $state<Note[]>([]);
   let draft = $state('');
@@ -46,7 +46,7 @@
   }
 </script>
 
-<EditableCard label="notes" title="Notes" icon={NotebookPen} testid="notes">
+<EditableCard label="notes" title="Notes" icon={NotebookPen} testid="notes" {startEditing}>
   {#snippet view()}
     {@render list(false)}
   {/snippet}

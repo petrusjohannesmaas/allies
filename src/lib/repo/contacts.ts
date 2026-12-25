@@ -13,6 +13,8 @@ export interface Contact {
   birthday: string | null;
   picture: string | null;
   last_viewed_at: string | null;
+  /** 1 for a favourite, else 0. */
+  is_favourite: number;
   created_at: string;
 }
 
@@ -54,7 +56,7 @@ export function fullName(contact: Pick<Contact, 'first_name' | 'last_name'>): st
   return [contact.first_name, contact.last_name].filter(Boolean).join(' ');
 }
 
-const COLUMNS = 'id, category, first_name, last_name, email, phone, birthday, picture, last_viewed_at, created_at';
+const COLUMNS = 'id, category, first_name, last_name, email, phone, birthday, picture, last_viewed_at, is_favourite, created_at';
 
 // A contact known by one name sorts under that name, so the list reads the way
 // the user wrote it down.
@@ -138,6 +140,11 @@ export async function updateContact(db: Db, id: number, input: ContactInput): Pr
 /** Points the contact row at a picture, or takes the picture away. */
 export async function setPicture(db: Db, id: number, picture: string | null): Promise<void> {
   await db.execute('UPDATE contacts SET picture = $1 WHERE id = $2', [picture, id]);
+}
+
+/** Marks the contact as a favourite, or takes the mark away. */
+export async function setFavourite(db: Db, id: number, favourite: boolean): Promise<void> {
+  await db.execute('UPDATE contacts SET is_favourite = $1 WHERE id = $2', [favourite ? 1 : 0, id]);
 }
 
 /**

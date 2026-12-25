@@ -7,7 +7,6 @@
     Download,
     LayoutGrid,
     List,
-    MoreHorizontal,
     Plus,
     Star,
     Upload,
@@ -19,6 +18,7 @@
   import { homeView, ROW_HEIGHT } from '../lib/home.svelte';
   import { fullName, type Contact } from '../lib/repo/contacts';
   import Avatar from './Avatar.svelte';
+  import ContactMenu from './ContactMenu.svelte';
   import IconButton from './IconButton.svelte';
 
   let {
@@ -29,6 +29,7 @@
     onselect,
     onadd,
     onpage,
+    onchange,
   }: {
     contacts: Contact[];
     selectedId: number | null;
@@ -37,6 +38,8 @@
     onselect: (id: number) => void;
     onadd: () => void;
     onpage: (page: number | null) => void;
+    /** A row's menu changed a contact, so the list is read again. */
+    onchange: () => void | Promise<void>;
   } = $props();
 
   // The list measures itself, so a page holds as many rows as fit. A height of
@@ -102,13 +105,18 @@
           <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
             <Avatar picture={contact.picture} name={fullName(contact)} size={40} />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium">{fullName(contact)}</span>
+              <span class="flex items-center gap-1">
+                <span class="truncate text-sm font-medium">{fullName(contact)}</span>
+                {#if contact.is_favourite === 1}
+                  <Star class="size-3.5 shrink-0 fill-current text-primary" aria-label="Favourite" data-testid="contact-row-star" />
+                {/if}
+              </span>
               <span class="block truncate text-xs text-muted-foreground" data-testid="contact-row-email">{contact.email ?? ''}</span>
             </span>
             <span class="shrink-0 text-xs text-muted-foreground" data-testid="contact-row-time">{formatTimeSince(contact.last_viewed_at, now)}</span>
           </button>
           {#if selected}
-            <IconButton label="More actions" data-testid="contact-row-menu"><MoreHorizontal aria-hidden="true" /></IconButton>
+            <ContactMenu {contact} {onchange} />
           {:else}
             <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" data-testid="contact-row-chevron" />
           {/if}

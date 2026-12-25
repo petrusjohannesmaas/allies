@@ -14,6 +14,7 @@ import {
   listContactsByLastViewed,
   markViewed,
   searchContacts,
+  setFavourite,
   toInput,
   updateContact,
   type ContactInput,
@@ -326,5 +327,25 @@ describe('getContactCard', () => {
 
     await db.execute('UPDATE addresses SET city = NULL, country = $1 WHERE contact_id = $2', ['South Africa', id]);
     expect((await getContactCard(db, id))?.location).toBe('South Africa');
+  });
+});
+
+describe('favourites', () => {
+  it('a favourite is stored and can be removed', async () => {
+    const ada = await addContact(db, input({ firstName: 'Ada' }));
+    await addContact(db, input({ firstName: 'Grace' }));
+    const marks = async () => (await listContacts(db)).map((contact) => [contact.first_name, contact.is_favourite]);
+
+    await setFavourite(db, ada, true);
+    expect(await marks()).toEqual([
+      ['Ada', 1],
+      ['Grace', 0],
+    ]);
+
+    await setFavourite(db, ada, false);
+    expect(await marks()).toEqual([
+      ['Ada', 0],
+      ['Grace', 0],
+    ]);
   });
 });
