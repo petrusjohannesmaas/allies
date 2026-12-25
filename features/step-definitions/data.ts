@@ -137,3 +137,25 @@ export function insertNote(name: string, body: string, favourite: boolean): void
       .run({ $id: id, $body: body, $favourite: favourite ? 1 : 0 }),
   );
 }
+
+/** Gives a contact a reminder that does not repeat. */
+export function insertReminder(name: string, description: string, day: string): void {
+  const id = findContactId(name);
+  if (id === undefined) throw new Error(`No contact named ${name}`);
+  withDatabase((db) =>
+    db
+      .prepare('INSERT INTO reminders (contact_id, description, remind_on) VALUES ($id, $description, $day)')
+      .run({ $id: id, $description: description, $day: day }),
+  );
+}
+
+/** Gives a contact a mission with a due date. */
+export function insertMission(name: string, description: string, due: string): void {
+  const id = findContactId(name);
+  if (id === undefined) throw new Error(`No contact named ${name}`);
+  withDatabase((db) =>
+    db
+      .prepare('INSERT INTO missions (contact_id, description, due_date) VALUES ($id, $description, $due)')
+      .run({ $id: id, $description: description, $due: due }),
+  );
+}

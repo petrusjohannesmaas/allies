@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { Bell } from '@lucide/svelte';
-  import { HeaderButton, HomeHeader } from '$lib/components/shell';
+  import { HomeHeader } from '$lib/components/shell';
   import { openSettings } from '$lib/navigation.svelte';
   import { settings } from '$lib/settings.svelte';
   import ContactForm from '../components/ContactForm.svelte';
   import ContactList from '../components/ContactList.svelte';
   import ContactPanel from '../components/ContactPanel.svelte';
+  import FollowUps from '../components/FollowUps.svelte';
   import SearchBox from '../components/SearchBox.svelte';
   import { db } from '../lib/db';
   import { home, pickContact } from '../lib/home.svelte';
@@ -19,8 +19,8 @@
   } from '../lib/repo/contacts';
 
   // Home is the contact list beside a panel that always shows one contact,
-  // under the shared header. The bell does nothing yet, and Allies has no
-  // profile yet, so the menu offers to add one.
+  // under the shared header. Allies has no profile yet, so the menu offers to
+  // add one.
   let contacts = $state<Contact[]>([]);
   let loaded = $state(false);
   let now = $state(new Date());
@@ -83,9 +83,7 @@
     onopenprofile={() => openSettings('profile')}
   >
     {#snippet special()}
-      <HeaderButton label="Notifications" testid="notifications">
-        <Bell size={20} strokeWidth={1.8} aria-hidden="true" />
-      </HeaderButton>
+      <FollowUps />
     {/snippet}
     <div class="w-full max-w-md">
       <SearchBox />

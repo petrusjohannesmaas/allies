@@ -19,10 +19,7 @@ const MONTHS = [
 
 /** Today, as the app writes it. The one place that reads the clock. */
 export function today(): string {
-  const now = new Date();
-  const month = `${now.getMonth() + 1}`.padStart(2, '0');
-  const day = `${now.getDate()}`.padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+  return dateString(new Date());
 }
 
 /** "2026-10-13" reads as "13 October 2026". */
@@ -47,8 +44,7 @@ export function formatTimeSince(timestamp: string | null, now: Date): string {
 
 /** The local day of a timestamp. */
 export function dayOf(timestamp: string): string {
-  const when = new Date(timestamp);
-  return `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
+  return dateString(new Date(timestamp));
 }
 
 /** The year and month a date sits in. */
@@ -60,6 +56,12 @@ export function monthOf(day: string): string {
 export function formatMonth(month: string): string {
   const [year, number] = month.split('-').map(Number);
   return `${MONTHS[number - 1]} ${year}`;
+}
+
+/** The day a number of days on, or back when the number is negative. */
+export function addDays(day: string, days: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return dateString(new Date(year, month - 1, date + days));
 }
 
 /**
@@ -86,10 +88,11 @@ export function monthDays(month: string): string[] {
   const [year, number] = month.split('-').map(Number);
   const lead = (new Date(year, number - 1, 1).getDay() + 6) % 7;
   const length = Math.ceil((lead + new Date(year, number, 0).getDate()) / 7) * 7;
-  return Array.from({ length }, (_, index) => {
-    const day = new Date(year, number - 1, 1 - lead + index);
-    return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-  });
+  return Array.from({ length }, (_, index) => dateString(new Date(year, number - 1, 1 - lead + index)));
+}
+
+function dateString(when: Date): string {
+  return `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
 }
 
 function pad(part: number): string {
