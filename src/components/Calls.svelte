@@ -82,6 +82,7 @@
           <div class="min-w-0 flex-1">
             <p class="text-sm" data-testid="call-description-value">{call.description}</p>
             <p class="text-xs text-muted-foreground" data-testid="call-date-value">{formatDate(call.called_on)}</p>
+            {#if call.is_video}<p class="text-xs text-muted-foreground" data-testid="call-video">Video</p>{/if}
           </div>
           {#if editable}
             <IconButton

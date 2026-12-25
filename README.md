@@ -13,7 +13,7 @@ Allies keeps what you know about each person, what you did together and what you
 - Home lists your contacts, with search. Each contact has a picture, a category, names, an email, a phone number, a birthday and tags.
 - A contact's page holds their partner and children (picked from your contacts), how you met, their work, food preferences, notes, addresses, reminders, and the calls and activities you logged.
 - Missions belong to a contact. Each has a description, an optional due date and an ordered list of tasks you tick off.
-- The journal shows what you wrote, newest first, with a rating for each day. Every call and activity you log appears there too.
+- Interactions is one log of calls, video calls, activities, emails and messages across every contact, newest first. You can narrow it by kind, add to it and delete from it.
 - Settings switches between system, light and dark mode and offers nine accent colours.
 
 ## Install

@@ -25,10 +25,9 @@ export function withDatabase<T>(work: (db: DatabaseSync) => T): T {
   }
 }
 
-/** Every table the app owns, emptied of its rows. The journal view holds nothing of its own. */
+/** Every table the app owns, emptied of its rows. The views hold nothing of their own. */
 const TABLES = [
-  'day_ratings',
-  'journal_entries',
+  'correspondence',
   'activities',
   'calls',
   'reminders',

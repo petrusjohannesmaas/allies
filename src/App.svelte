@@ -6,7 +6,7 @@
   import { settings } from './lib/settings.svelte';
   import Contact from './screens/Contact.svelte';
   import Home from './screens/Home.svelte';
-  import Journal from './screens/Journal.svelte';
+  import Interactions from './screens/Interactions.svelte';
   import Mission from './screens/Mission.svelte';
   import Settings from './screens/Settings.svelte';
 
@@ -51,8 +51,7 @@
           <div class="mt-6"><Placeholder title="Missions" note="Every mission with its ally's avatar. Not built yet." /></div>
         </section>
       {:else if navigation.screen === 'interactions'}
-        <!-- The journal stands in until the interactions log is built. -->
-        <Journal />
+        <Interactions />
       {:else if navigation.screen === 'calendar'}
         <section class="p-6" data-testid="screen-calendar">
           <h1 class="text-xl font-semibold">Calendar</h1>

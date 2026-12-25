@@ -29,8 +29,8 @@ Feature: Deleting a contact
     And I save About
     Then the pictures folder holds 1 file
     When I open the "Interactions" screen
-    Then the journal has a row reading "Caught up about the conference"
-    And the journal has a row reading "We went skiing"
+    Then the log has a row reading "Caught up about the conference"
+    And the log has a row reading "We went skiing"
     When I close and reopen the app
     And I open the "Home" screen
     And I delete the contact "Ada Lovelace"
@@ -47,8 +47,8 @@ Feature: Deleting a contact
     And the contact_children table holds 0 rows
     And the database holds 1 contacts
     When I open the "Interactions" screen
-    Then the journal has no row reading "Caught up about the conference"
-    And the journal has no row reading "We went skiing"
+    Then the log has no row reading "Caught up about the conference"
+    And the log has no row reading "We went skiing"
 
   Scenario: Deleting a linked contact keeps the other contact
     Given the app has just started

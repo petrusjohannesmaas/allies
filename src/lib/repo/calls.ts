@@ -7,6 +7,7 @@ export interface Call {
   contact_id: number;
   called_on: string;
   description: string;
+  is_video: number;
 }
 
 /** The newest call first, and the later of two calls on one day before the earlier. */
@@ -14,11 +15,18 @@ export async function listCalls(db: Db, contactId: number): Promise<Call[]> {
   return db.select<Call>('SELECT * FROM calls WHERE contact_id = $1 ORDER BY called_on DESC, id DESC', [contactId]);
 }
 
-export async function addCall(db: Db, contactId: number, calledOn: string, description: string): Promise<number> {
-  const result = await db.execute('INSERT INTO calls (contact_id, called_on, description) VALUES ($1, $2, $3)', [
+export async function addCall(
+  db: Db,
+  contactId: number,
+  calledOn: string,
+  description: string,
+  isVideo = false,
+): Promise<number> {
+  const result = await db.execute('INSERT INTO calls (contact_id, called_on, description, is_video) VALUES ($1, $2, $3, $4)', [
     contactId,
     calledOn,
     description.trim(),
+    isVideo ? 1 : 0,
   ]);
   return result.lastInsertId;
 }
