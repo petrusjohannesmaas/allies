@@ -1,4 +1,5 @@
 import type { SettingsSectionId } from '$lib/components/shell';
+import { monthOf, today } from '$lib/dates';
 
 // The open screen, what it shows and the places behind it. Runes only work in a .svelte.ts file,
 // which is why the shell's state lives here rather than in App.svelte.
@@ -20,6 +21,8 @@ export const navigation = $state({
   contactId: null as number | null,
   missionId: null as number | null,
   settingsSection: 'appearance' as SettingsSectionId,
+  /** The month the Calendar shows, kept here so the way back returns to it. */
+  month: monthOf(today()),
   /** Counts sidebar clicks. App re-opens the screen on each one. */
   visit: 0,
   /** The places a contact or mission page was opened from, the latest last. */
@@ -34,6 +37,7 @@ export function open(screen: Screen) {
   navigation.screen = screen;
   navigation.visit += 1;
   navigation.behind = [];
+  if (screen === 'calendar') navigation.month = monthOf(today());
   if (screen === 'settings') navigation.settingsSection = 'appearance';
 }
 
