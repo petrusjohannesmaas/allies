@@ -30,12 +30,27 @@ OUT OF SCOPE
 - 18 November 2026 | #32 | Email settings (S1). | Needs its own issue.
 - 18 November 2026 | #32 | Profile settings and the header's profile menu. | Needs its own issue.
 - 18 November 2026 | #32 | Data settings. | Stays a placeholder until its contents (backup, export, or both) are decided.
+- 25 December 2026 | #43 | Email setup (IMAP and SMTP), and sending or reading email inside Allies. The Email tab stays a placeholder, because it would end the no-network promise. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Log out, which stays disabled, because the app has no accounts. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Starting a WhatsApp call from Allies, or logging WhatsApp messages and calls automatically. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Choosing whether the WhatsApp link opens in a browser tab or in the installed WhatsApp Web app. The browser decides that. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Exporting journal entries or day ratings before they are deleted. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | System or email notifications. The bell works only inside the app. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Groups that the user creates and names, and grouping by tags. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Search filtering the Home list, and online status dots on avatars. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Emails and messages on the contact's page, and editing a logged interaction. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Adding or moving items on the Calendar. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Merging imported contacts into existing ones, and pictures in vCard files. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | Automatic or encrypted backups. | The issue lists it as out of scope.
+- 25 December 2026 | #43 | A crop tool for the profile picture. | The issue lists it as out of scope.
 DECISIONS
 - 17 October 2026 | #1 | Contact search stays at 8 results. | Outcome 18 says matching contacts are listed. The user chose to keep the cap, since more letters narrow the list.
 - 17 October 2026 | #1 | Only LOGOS.png stays tracked. The Monica screenshots and MONICA-FEATURES.md are untracked and stay on the user's disk. | The user decided this before the pull request. The files remain in the branch's earlier commits.
 - 13 November 2026 | #26 | The Appearance screen replaces the 16 October 2026 out-of-scope entry "A settings screen". | The user asked for theme and accent choice on its own screen.
 - 18 November 2026 | shell pass | Settings is a page with tabs (Appearance, Email, Info, Profile, Data). | This supersedes the 13 November 2026 out-of-scope entry "A Taskflow-style Settings screen". The three apps now share one shell.
 - 18 November 2026 | shell pass | The dashboard is removed. | The user scrapped it in the UI pass. Its upcoming dates move to the Calendar and its recently viewed contacts to Home.
+- 25 December 2026 | #43 | Missions, Interactions, Calendar, the bell, Profile and Data settings, and the Home chips, toggle, Sort, Import, Export, "⋯", pencils and contact buttons are now in scope. | This supersedes the 18 November 2026 out-of-scope entries from #32 for them, and the 16 October 2026 deferred entry on export and backup.
+- 25 December 2026 | #43 | A whole mission can be marked as done. | This supersedes the 10 November 2026 out-of-scope entry from #19. Otherwise an overdue mission would never leave the bell.
 NOTES
 - 18 November 2026 | #32 | The shell copy's SOURCE reads "uncommitted+changes": the app-shell work it was synced from is not committed. | Commit it in ~/Code/app-shell so the copy has provenance.
 - 16 October 2026 | #1 | Monica 1.6.0 is the reference. | The three screenshots the user keeps outside git are Monica 1.6.0, taken from contact.webp's version marker. Where a detail was not visible there, the rule the user set on 16 October 2026 applies: match Monica.
