@@ -176,13 +176,15 @@ When('I click Next page', async () => {
   await $('button[aria-label="Next page"]').click();
 });
 
-// Home opens on the page of a random contact, so a scenario that needs the first one goes there.
-When('I go to the first page', async () => {
+// Home opens on the page of a random contact, so a step that needs the first one goes there.
+async function goToFirstPage() {
   for (let { page } = await pager(); page > 1; page--) {
     await $('button[aria-label="Previous page"]').click();
     await waitForPage((now) => now === page - 1, `The pager never reached page ${page - 1}`);
   }
-});
+}
+
+When('I go to the first page', goToFirstPage);
 
 When('I go to the last page', async () => {
   const { page: first, pages } = await pager();
@@ -409,6 +411,7 @@ When(/^I filter Home by "([^"]+)"$/, async (chip: string) => {
 
 Then(/^the headings "([^"]+)" and "([^"]+)" can be reached$/, async (first: string, second: string) => {
   const seen = new Set<string>();
+  await goToFirstPage();
   for (;;) {
     const headings = await browser.execute(() =>
       [...document.querySelectorAll('[data-testid="group-heading"]')].map((heading) => heading.textContent?.trim() ?? ''),
