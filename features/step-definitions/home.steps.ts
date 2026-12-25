@@ -392,3 +392,70 @@ When('I click the Notes pencil in the panel', async () => {
 Then('the notes are in edit mode', async () => {
   await $('[data-testid="screen-contact"] [data-testid="notes"] [data-testid="note-form"]').waitForExist({ timeout: 5_000 });
 });
+
+Given('30 contacts exist in two categories', async () => {
+  for (let number = 1; number <= 30; number++) {
+    insertContact({ category: number <= 15 ? 'family' : 'colleague', firstName: 'Contact', lastName: String(number).padStart(2, '0') });
+  }
+});
+
+Given(/^the contact "([^"]+)" has been viewed "([^"]+)"$/, async (name: string, when: string) => {
+  setContactValue(name, 'last_viewed_at', timeFromNow(when));
+});
+
+When(/^I filter Home by "([^"]+)"$/, async (chip: string) => {
+  await $(`[data-testid="chip-${chip.toLowerCase()}"]`).click();
+});
+
+Then(/^the headings "([^"]+)" and "([^"]+)" can be reached$/, async (first: string, second: string) => {
+  const seen = new Set<string>();
+  for (;;) {
+    const headings = await browser.execute(() =>
+      [...document.querySelectorAll('[data-testid="group-heading"]')].map((heading) => heading.textContent?.trim() ?? ''),
+    );
+    for (const heading of headings) seen.add(heading);
+    const { page, pages } = await pager();
+    if (seen.has(first) && seen.has(second)) return;
+    if (page >= pages) break;
+    await $('button[aria-label="Next page"]').click();
+    await waitForPage((now) => now === page + 1, `The pager never reached page ${page + 1}`);
+  }
+  throw new Error(`The headings seen were ${[...seen].join(', ')}`);
+});
+
+When(/^I sort by "([^"]+)"$/, async (label: string) => {
+  await $('[data-testid="sort"]').click();
+  const option = $(`[data-testid="sort-menu"] [data-testid="sort-${label.toLowerCase()}"]`);
+  await option.waitForDisplayed({ timeout: 5_000 });
+  await option.click();
+});
+
+Then(/^the first row on the page reads "([^"]+)"$/, async (name: string) => {
+  await browser.waitUntil(async () => (await contactRows())[0] === name, {
+    timeout: 5_000,
+    timeoutMsg: `The first row is "${(await contactRows())[0]}"`,
+  });
+});
+
+When('I switch to the grid', async () => {
+  await $('button[aria-label="Grid view"]').click();
+});
+
+Then('cards show', async () => {
+  await $(`${LIST} [data-testid="contact-card"]`).waitForDisplayed({ timeout: 5_000 });
+  await $(`${LIST} [data-testid="contact-row"]`).waitForExist({ reverse: true, timeout: 5_000 });
+});
+
+Then('nothing scrolls', async () => {
+  const measure = () =>
+    browser.execute(() =>
+      ['[data-testid="contacts-list"]', '[data-testid="content-panel"]']
+        .map((selector) => document.querySelector(selector) as HTMLElement)
+        .filter((element) => element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth)
+        .map((element) => element.dataset.testid),
+    );
+  await browser.waitUntil(async () => (await measure()).length === 0, {
+    timeout: 5_000,
+    timeoutMsg: `These scroll: ${(await measure()).join(', ')}`,
+  });
+});

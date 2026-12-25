@@ -163,3 +163,19 @@ Feature: Home
     And I click the Notes pencil in the panel
     Then the contact page shows "Ada Lovelace"
     And the notes are in edit mode
+
+  Scenario: Group, sort and switch to the grid
+    Given the app has just started
+    And 30 contacts exist in two categories
+    And the contact "Contact 30" has been viewed "5 minutes ago"
+    And the window is 1024 by 700
+    When I open the "Home" screen
+    And I filter Home by "Groups"
+    Then the headings "Family" and "Colleague" can be reached
+    When I filter Home by "All"
+    And I sort by "Name"
+    And I go to the first page
+    Then the first row on the page reads "Contact 01"
+    When I switch to the grid
+    Then cards show
+    And nothing scrolls

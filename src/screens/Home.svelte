@@ -12,7 +12,7 @@
   import {
     addContactWithPicture,
     getContactCard,
-    listContactsByLastViewed,
+    listContacts,
     type Contact,
     type ContactCard,
     type ContactFormResult,
@@ -49,7 +49,7 @@
   });
 
   async function reload() {
-    const found = await listContactsByLastViewed(await db());
+    const found = await listContacts(await db());
     now = new Date();
     contacts = found;
     // The panel's contact is picked once per app start, and again when the

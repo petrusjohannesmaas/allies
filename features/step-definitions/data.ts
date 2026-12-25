@@ -110,7 +110,7 @@ export function contactValue(
 }
 
 /** Sets one column of an existing contact, found by the name the list shows. */
-export function setContactValue(name: string, column: 'email' | 'phone' | 'category', value: string): void {
+export function setContactValue(name: string, column: 'email' | 'phone' | 'category' | 'last_viewed_at', value: string): void {
   const id = findContactId(name);
   if (id === undefined) throw new Error(`No contact named ${name}`);
   withDatabase((db) => db.prepare(`UPDATE contacts SET ${column} = $value WHERE id = $id`).run({ $value: value, $id: id }));

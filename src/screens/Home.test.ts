@@ -86,3 +86,17 @@ describe('the contact list and the panel', () => {
     await waitFor(() => expect(screen.getByTestId('panel-name').textContent).toBe('Grace'));
   });
 });
+
+describe('the chips', () => {
+  it('an empty Favourites says so and keeps the panel', async () => {
+    const connection = await reset();
+    home.selectedId = await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+
+    render(Home);
+    await waitFor(() => expect(screen.getByTestId('panel-name').textContent).toBe('Ada'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
+
+    expect(screen.getByTestId('contacts-list').textContent?.trim()).toBe('No favourites yet');
+    expect(screen.getByTestId('panel-name').textContent).toBe('Ada');
+  });
+});

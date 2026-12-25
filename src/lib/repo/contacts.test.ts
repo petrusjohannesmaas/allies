@@ -11,7 +11,6 @@ import {
   getContact,
   getContactCard,
   listContacts,
-  listContactsByLastViewed,
   markViewed,
   searchContacts,
   setFavourite,
@@ -276,19 +275,6 @@ describe('deleting a contact', () => {
 
   it('is quiet when the contact is already gone', async () => {
     await expect(deleteContact(db, { id: 99, picture: null } as never)).resolves.toBeUndefined();
-  });
-});
-
-describe('listContactsByLastViewed', () => {
-  it('sorts by the last view, then by name', async () => {
-    const ada = await addContact(db, input({ firstName: 'Ada', lastName: 'Lovelace' }));
-    const grace = await addContact(db, input({ firstName: 'Grace', lastName: 'Hopper' }));
-    await addContact(db, input({ firstName: 'Alan', lastName: 'Turing' }));
-    await addContact(db, input({ firstName: 'Bea', lastName: 'Abbott' }));
-    await db.execute('UPDATE contacts SET last_viewed_at = $1 WHERE id = $2', ['2026-11-18T10:00:00.000Z', ada]);
-    await db.execute('UPDATE contacts SET last_viewed_at = $1 WHERE id = $2', ['2026-11-18T12:00:00.000Z', grace]);
-
-    expect((await listContactsByLastViewed(db)).map((contact) => contact.first_name)).toEqual(['Grace', 'Ada', 'Bea', 'Alan']);
   });
 });
 

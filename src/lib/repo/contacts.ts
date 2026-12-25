@@ -67,13 +67,6 @@ export async function listContacts(db: Db): Promise<Contact[]> {
   return db.select<Contact>(`SELECT ${COLUMNS} FROM contacts ORDER BY ${ORDER_TERMS}`);
 }
 
-/** Every contact, the most recently viewed first, then the never-viewed ones by name. */
-export async function listContactsByLastViewed(db: Db): Promise<Contact[]> {
-  return db.select<Contact>(
-    `SELECT ${COLUMNS} FROM contacts ORDER BY last_viewed_at IS NULL, last_viewed_at DESC, ${ORDER_TERMS}`,
-  );
-}
-
 /** A contact with what Home's panel shows beside it. */
 export interface ContactCard {
   contact: Contact;
