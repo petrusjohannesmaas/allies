@@ -67,7 +67,10 @@ Then('the log has a row reading {string}', async (description: string) => {
 });
 
 Then('the log has no row reading {string}', async (description: string) => {
-  await $(SCREEN).waitForExist({ timeout: 5_000 });
+  // The log loads after the screen mounts, and before that it lists nothing at all.
+  await $(`${SCREEN} [data-testid="interaction-row"], ${SCREEN} [data-testid="interactions-empty"]`).waitForExist({
+    timeout: 5_000,
+  });
   expect(await listedDescriptions()).not.toContain(description);
 });
 
