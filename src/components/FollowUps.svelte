@@ -16,6 +16,7 @@
   let items = $state<AgendaItem[]>([]);
   let loaded = $state(false);
   let open = $state(false);
+  let failure = $state('');
   let anchor = $state<HTMLElement | null>(null);
 
   $effect(() => {
@@ -29,9 +30,20 @@
     loaded = true;
   }
 
+  /** A failure in the database must say so rather than silently do nothing. */
   async function done(item: AgendaItem) {
-    await markDone(await db(), item);
-    await reload();
+    failure = '';
+    try {
+      await markDone(await db(), item);
+      await reload();
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  function toggle() {
+    failure = '';
+    open = !open;
   }
 
   function show(item: AgendaItem) {
@@ -47,7 +59,7 @@
 </script>
 
 <span bind:this={anchor} class="inline-flex">
-  <HeaderButton label="Notifications" testid="notifications" dot={items.length > 0} onclick={() => (open = !open)}>
+  <HeaderButton label="Notifications" testid="notifications" dot={items.length > 0} onclick={toggle}>
     <Bell size={20} strokeWidth={1.8} aria-hidden="true" />
   </HeaderButton>
 </span>
@@ -63,6 +75,9 @@
       class="z-50 max-h-96 w-80 overflow-y-auto rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-lg"
       data-testid="follow-ups"
     >
+      {#if failure}
+        <p class="px-2 py-1.5 text-sm text-destructive" role="alert">{failure}</p>
+      {/if}
       {#if items.length > 0}
         <ul>
           {#each items as item (`${item.kind}-${item.sourceId}`)}

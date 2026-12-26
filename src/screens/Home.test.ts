@@ -120,6 +120,25 @@ describe('the bell', () => {
     await waitFor(() => expect(screen.queryByTestId('notifications-dot')).toBeNull());
   });
 
+  it('a follow-up that cannot be marked as done says so and stays listed', async () => {
+    const connection = await reset();
+    const ada = await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+    await addReminder(connection, ada, today(), 'Send the notes', false);
+    await connection.execute(
+      "CREATE TEMP TRIGGER refuse_done BEFORE UPDATE ON reminders BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    render(Home);
+    await screen.findByTestId('notifications-dot');
+    await fireEvent.click(screen.getByTestId('notifications'));
+    await fireEvent.click(await screen.findByTestId('follow-up-done'));
+
+    const list = screen.getByTestId('follow-ups');
+    await waitFor(() => expect(within(list).getByRole('alert').textContent).toContain('refused'));
+    expect(within(list).getByTestId('follow-up-text').textContent).toBe('Send the notes');
+    await connection.execute('DROP TRIGGER refuse_done');
+  });
+
   it('an imported birthday shows on the bell', async () => {
     await reset();
     const day = today().slice(4);
