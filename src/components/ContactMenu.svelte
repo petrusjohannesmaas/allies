@@ -4,10 +4,18 @@
   import { Button } from '$lib/components/ui/button';
   import { db } from '../lib/db';
   import { openContact } from '../lib/navigation.svelte';
-  import { deleteContact, fullName, setFavourite, type Contact } from '../lib/repo/contacts';
+  import { deleteContact, fullName, type Contact } from '../lib/repo/contacts';
 
   // The "⋯" on the selected row of Home.
-  let { contact, onchange }: { contact: Contact; onchange: () => void | Promise<void> } = $props();
+  let {
+    contact,
+    onchange,
+    onfavourite,
+  }: {
+    contact: Contact;
+    onchange: () => void | Promise<void>;
+    onfavourite: (contact: Contact) => void | Promise<void>;
+  } = $props();
 
   let confirming = $state(false);
   let failure = $state('');
@@ -16,11 +24,6 @@
 
   const item =
     'flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent [&>svg]:size-4';
-
-  async function toggleFavourite() {
-    await setFavourite(await db(), contact.id, !favourite);
-    await onchange();
-  }
 
   /** A failure in the database must say so rather than silently do nothing. */
   async function remove() {
@@ -57,7 +60,7 @@
         <DropdownMenu.Item class={item} data-testid="row-profile" onSelect={() => openContact(contact.id)}>
           <User aria-hidden="true" />View full profile
         </DropdownMenu.Item>
-        <DropdownMenu.Item class={item} data-testid="row-favourite" onSelect={toggleFavourite}>
+        <DropdownMenu.Item class={item} data-testid="row-favourite" onSelect={() => onfavourite(contact)}>
           <Star aria-hidden="true" />{favourite ? 'Remove from favourites' : 'Mark as favourite'}
         </DropdownMenu.Item>
         <DropdownMenu.Item class="{item} text-destructive" data-testid="row-delete" onSelect={() => (confirming = true)}>

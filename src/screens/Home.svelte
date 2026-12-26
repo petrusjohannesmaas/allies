@@ -16,6 +16,7 @@
     addContactWithPicture,
     getContactCard,
     listContacts,
+    setFavourite,
     type Contact,
     type ContactCard,
     type ContactFormResult,
@@ -30,9 +31,10 @@
   let card = $state<ContactCard | null>(null);
   let mode = $state<'list' | 'add'>('list');
   let failure = $state('');
-  // How the last import or export went.
-  let fileMessage = $state('');
-  let fileFailure = $state('');
+  // What the line under the header says: how the last import went, or why an
+  // import, export or favourite mark failed.
+  let homeMessage = $state('');
+  let homeFailure = $state('');
   // The page the arrows asked for. It lives here so it survives the Add contact
   // form replacing the list, and null means the page that holds the panel's contact.
   let requestedPage = $state<number | null>(null);
@@ -101,28 +103,39 @@
   }
 
   async function importFile(file: File) {
-    fileMessage = '';
-    fileFailure = '';
+    homeMessage = '';
+    homeFailure = '';
     try {
       const text = decodeVcards(new Uint8Array(await file.arrayBuffer()));
       const { added, skipped } = await importContacts(await db(), text);
       await reload();
       requestedPage = null;
-      fileMessage = `${added} added and ${skipped} skipped.`;
+      homeMessage = `${added} added and ${skipped} skipped.`;
     } catch (error) {
-      fileFailure = error instanceof Error ? error.message : String(error);
+      homeFailure = error instanceof Error ? error.message : String(error);
     }
   }
 
   async function exportFile() {
-    fileMessage = '';
-    fileFailure = '';
+    homeMessage = '';
+    homeFailure = '';
     try {
       const path = await chooseSavePath('contacts', 'vcf');
       if (path === null) return;
       await writeTextFile(path, writeVcards(await contactsForExport(await db())));
     } catch (error) {
-      fileFailure = error instanceof Error ? error.message : String(error);
+      homeFailure = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  async function toggleFavourite(contact: Contact) {
+    homeMessage = '';
+    homeFailure = '';
+    try {
+      await setFavourite(await db(), contact.id, contact.is_favourite !== 1);
+      await reload();
+    } catch (error) {
+      homeFailure = error instanceof Error ? error.message : String(error);
     }
   }
 
@@ -146,10 +159,10 @@
     </div>
   </HomeHeader>
 
-  {#if fileFailure}
-    <p class="mt-3 text-sm text-destructive" role="alert" data-testid="contact-file-failure">{fileFailure}</p>
-  {:else if fileMessage}
-    <p class="mt-3 text-sm text-muted-foreground" role="status" data-testid="contact-file-message">{fileMessage}</p>
+  {#if homeFailure}
+    <p class="mt-3 text-sm text-destructive" role="alert" data-testid="home-failure">{homeFailure}</p>
+  {:else if homeMessage}
+    <p class="mt-3 text-sm text-muted-foreground" role="status" data-testid="home-message">{homeMessage}</p>
   {/if}
 
   {#if loaded}
@@ -175,6 +188,7 @@
           onchange={reload}
           onimport={importFile}
           onexport={exportFile}
+          onfavourite={toggleFavourite}
         />
       {/if}
       <ContactPanel {card} />

@@ -42,6 +42,7 @@
     onchange,
     onimport,
     onexport,
+    onfavourite,
   }: {
     contacts: Contact[];
     selectedId: number | null;
@@ -54,6 +55,7 @@
     onchange: () => void | Promise<void>;
     onimport: (file: File) => void | Promise<void>;
     onexport: () => void | Promise<void>;
+    onfavourite: (contact: Contact) => void | Promise<void>;
   } = $props();
 
   let importField = $state<HTMLInputElement | null>(null);
@@ -243,7 +245,7 @@
               <span class="shrink-0 text-xs text-muted-foreground" data-testid="contact-row-time">{formatTimeSince(contact.last_viewed_at, now)}</span>
             </button>
             {#if selected}
-              <ContactMenu {contact} {onchange} />
+              <ContactMenu {contact} {onchange} {onfavourite} />
             {:else}
               <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" data-testid="contact-row-chevron" />
             {/if}
@@ -279,7 +281,7 @@
                     <span class="text-xs text-muted-foreground">{formatTimeSince(contact.last_viewed_at, now)}</span>
                   </button>
                   {#if selected}
-                    <span class="absolute top-1 right-1"><ContactMenu {contact} {onchange} /></span>
+                    <span class="absolute top-1 right-1"><ContactMenu {contact} {onchange} {onfavourite} /></span>
                   {/if}
                 </div>
               </div>

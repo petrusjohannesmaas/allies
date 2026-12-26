@@ -104,6 +104,24 @@ describe('the chips', () => {
   });
 });
 
+describe('the row menu', () => {
+  it('a favourite that cannot be stored says so', async () => {
+    const connection = await reset();
+    await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+    await connection.execute(
+      "CREATE TEMP TRIGGER refuse_favourite BEFORE UPDATE OF is_favourite ON contacts BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    render(Home);
+    await fireEvent.keyDown(await screen.findByTestId('contact-row-menu'), { key: 'Enter' });
+    await fireEvent.keyDown(await screen.findByTestId('row-favourite'), { key: 'Enter' });
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('refused'));
+    expect(within(rowOf('Ada')).queryByTestId('contact-row-star')).toBeNull();
+    await connection.execute('DROP TRIGGER refuse_favourite');
+  });
+});
+
 describe('the bell', () => {
   it('deleting a contact takes their follow-ups off the bell', async () => {
     const connection = await reset();
@@ -152,7 +170,7 @@ describe('the bell', () => {
       target: { files: [new File([card], 'contacts.vcf')] },
     });
 
-    await waitFor(() => expect(screen.getByTestId('contact-file-message').textContent).toBe('1 added and 0 skipped.'));
+    await waitFor(() => expect(screen.getByTestId('home-message').textContent).toBe('1 added and 0 skipped.'));
     await screen.findByTestId('notifications-dot');
   });
 });

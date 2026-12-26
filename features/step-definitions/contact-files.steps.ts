@@ -32,7 +32,7 @@ When(/^I import a contact file with "([^"]+)" and "([^"]+)"$/, async (first: str
 });
 
 Then(/^Home says (\d+) added and (\d+) skipped$/, async (added: string, skipped: string) => {
-  const message = $('[data-testid="contact-file-message"]');
+  const message = $('[data-testid="home-message"]');
   await message.waitForExist({ timeout: 5_000 });
   expect((await message.getText()).trim()).toBe(`${added} added and ${skipped} skipped.`);
 });
