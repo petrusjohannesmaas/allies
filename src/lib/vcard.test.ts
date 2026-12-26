@@ -120,6 +120,22 @@ describe('readVcards', () => {
     expect(ada.note).toContain('15 April');
   });
 
+  it('puts an iPhone birthday with no year in the note', () => {
+    const file = card('VERSION:3.0', 'N:Lovelace;Ada;;;', 'BDAY;VALUE=date;X-APPLE-OMIT-YEAR=1604:1604-04-15');
+
+    const [ada] = readVcards(file);
+
+    expect(ada.birthday).toBe('');
+    expect(ada.note).toBe('Birthday: 15 April');
+  });
+
+  it('puts a birthday that does not exist in the note', () => {
+    const [ada] = readVcards(card('VERSION:3.0', 'N:Lovelace;Ada;;;', 'BDAY:1990-02-31'));
+
+    expect(ada.birthday).toBe('');
+    expect(ada.note).toBe('Birthday: 1990-02-31');
+  });
+
   it("keeps the card's own note before what does not fit", () => {
     const file = card(
       'VERSION:3.0',

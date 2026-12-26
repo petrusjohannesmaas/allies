@@ -1,7 +1,7 @@
 // vCard text in and out. Nothing here knows about the database. Export writes
 // vCard 3.0, and the Allies category travels as X-ALLIES-CATEGORY.
 import { isCategory, type Category } from './categories';
-import { formatDayAndMonth } from './dates';
+import { formatDayAndMonth, isRealDate } from './dates';
 
 export interface VcardAddress {
   street: string;
@@ -212,18 +212,22 @@ function readCard(card: Property[]): VcardContact {
     ...emails.slice(1).map((email) => `Email: ${email}`),
   ];
 
-  // "1990-04-15", "19900415" and either with a time. "--04-15" has no year.
+  // "1990-04-15", "19900415" and either with a time. "--04-15" has no year, and
+  // nor has an iPhone's date in the year X-APPLE-OMIT-YEAR names.
   const born = unescapeText(first('BDAY'));
   const dated = /^(\d{4})-?(\d{2})-?(\d{2})(?:T|$)/.exec(born);
-  const yearless = /^--(\d{2})-?(\d{2})$/.exec(born);
-  if (born && !dated) notes.push(`Birthday: ${yearless ? formatDayAndMonth(Number(yearless[1]), Number(yearless[2])) : born}`);
+  const omitted = !!dated && !!all('BDAY')[0]?.params.includes(`X-APPLE-OMIT-YEAR=${dated[1]}`);
+  const yearless = omitted ? [born, dated![2], dated![3]] : /^--(\d{2})-?(\d{2})$/.exec(born);
+  const day = dated && !omitted ? `${dated[1]}-${dated[2]}-${dated[3]}` : '';
+  const birthday = day && isRealDate(day) ? day : '';
+  if (born && !birthday) notes.push(`Birthday: ${yearless ? formatDayAndMonth(Number(yearless[1]), Number(yearless[2])) : born}`);
 
   return {
     firstName,
     lastName,
     email: emails[0] ?? '',
     phone: phones[0] ?? '',
-    birthday: dated ? `${dated[1]}-${dated[2]}-${dated[3]}` : '',
+    birthday,
     category: isCategory(category) ? category : 'acquaintance',
     tags: all('CATEGORIES').flatMap((property) => split(property.value, ',')).filter(Boolean),
     addresses,

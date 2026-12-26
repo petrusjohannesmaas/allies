@@ -28,6 +28,12 @@ export function formatDate(day: string): string {
   return `${date} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** Whether a date exists, which "1990-02-31" does not. */
+export function isRealDate(day: string): boolean {
+  const [year, month, date] = day.split('-').map(Number);
+  return dateString(new Date(year, month - 1, date)) === day;
+}
+
 /** A date with no year, such as month 4 and day 15, reads as "15 April". */
 export function formatDayAndMonth(month: number, day: number): string {
   return `${day} ${MONTHS[month - 1]}`;
