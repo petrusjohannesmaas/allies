@@ -8,7 +8,7 @@
   import { openLink } from '../lib/platform';
   import { fullName, type Contact, type ContactCard } from '../lib/repo/contacts';
   import type { InteractionKind } from '../lib/repo/interactions';
-  import { whatsappLink } from '../lib/whatsapp';
+  import { whatsappLink, whyNoChat } from '../lib/whatsapp';
   import Avatar from './Avatar.svelte';
   import IconButton from './IconButton.svelte';
 
@@ -34,11 +34,7 @@
 
   function actionsFor(contact: Contact): Action[] {
     const chat = contact.phone ? whatsappLink(contact.phone) : null;
-    const noChat = !contact.phone
-      ? 'No phone number. Add one with its country code.'
-      : chat === null
-        ? 'This number needs a country code. Start it with +, 00 or 0.'
-        : undefined;
+    const noChat = whyNoChat(contact.phone);
     return [
       ...chatActions.map(({ label, icon, kind }) => ({
         label,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { whatsappLink } from './whatsapp';
+import { whatsappLink, whyNoChat } from './whatsapp';
 
 describe('WhatsApp links', () => {
   it('turns a phone number into a WhatsApp link, or none', () => {
@@ -12,6 +12,18 @@ describe('WhatsApp links', () => {
       'https://wa.me/442079460958',
       null,
       null,
+    ]);
+  });
+
+  it('says why a number has no chat', () => {
+    const numbers = [null, '821234567', '0821', '082 123 4567 ext 2', '082 123 4567'];
+
+    expect(numbers.map(whyNoChat)).toEqual([
+      'No phone number. Add one with its country code.',
+      'This number needs a country code. Start it with +, 00 or 0.',
+      'This phone number is not valid. Check its digits.',
+      'This phone number is not valid. Check its digits.',
+      undefined,
     ]);
   });
 });

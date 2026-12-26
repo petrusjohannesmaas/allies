@@ -1,16 +1,20 @@
 // South Africa's country code, which a number that starts with 0 is given.
 const HOME_COUNTRY = '27';
 
+/** A phone number without the spaces and punctuation it is written with. */
+function compact(phone: string): string {
+  let number = phone.trim();
+  // "+27 (0)82" writes the national 0, which is not dialled after a country code.
+  if (/^(\+|00)/.test(number)) number = number.replace(/\(0\)/, '');
+  return number.replace(/[\s.()-]/g, '');
+}
+
 /**
  * The link that opens a phone number's WhatsApp chat, or null when the number
  * does not say which country it is in, so a stranger's chat is never guessed.
  */
 export function whatsappLink(phone: string): string | null {
-  let number = phone.trim();
-  // "+27 (0)82" writes the national 0, which is not dialled after a country code.
-  if (/^(\+|00)/.test(number)) number = number.replace(/\(0\)/, '');
-  number = number.replace(/[\s.()-]/g, '');
-
+  const number = compact(phone);
   let digits: string;
   if (number.startsWith('+')) digits = number.slice(1);
   else if (number.startsWith('00')) digits = number.slice(2);
@@ -18,4 +22,14 @@ export function whatsappLink(phone: string): string | null {
   else return null;
 
   return /^\d{8,15}$/.test(digits) ? `https://wa.me/${digits}` : null;
+}
+
+/** Why a phone number has no WhatsApp chat to open, or undefined when it has one. */
+export function whyNoChat(phone: string | null): string | undefined {
+  if (!phone) return 'No phone number. Add one with its country code.';
+  if (whatsappLink(phone) !== null) return undefined;
+  // Both + and 0 (00 included) say which country the number is in, so the fault is elsewhere.
+  return /^[+0]/.test(compact(phone))
+    ? 'This phone number is not valid. Check its digits.'
+    : 'This number needs a country code. Start it with +, 00 or 0.';
 }
