@@ -47,6 +47,11 @@ export function formatTimeSince(timestamp: string | null, now: Date): string {
   return formatDate(dayOf(timestamp));
 }
 
+/** Whether a timestamp is at most a number of days old. Exactly that many days ago still counts. */
+export function isWithinDays(timestamp: string, days: number, now: Date): boolean {
+  return now.getTime() - Date.parse(timestamp) <= days * 24 * 60 * 60 * 1000;
+}
+
 /** The local day of a timestamp. */
 export function dayOf(timestamp: string): string {
   return dateString(new Date(timestamp));

@@ -1,4 +1,5 @@
 import { CATEGORIES, labelFor } from './categories';
+import { isWithinDays } from './dates';
 
 // Home remembers which contact its panel shows until the app closes, also
 // while another screen is open.
@@ -19,7 +20,7 @@ export type Sort = 'viewed' | 'name' | 'added';
 
 export type Layout = 'list' | 'grid';
 
-const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
+const RECENT_DAYS = 30;
 
 /** A heading, or the contacts that stand side by side: one in the list, several in the grid. */
 export type Line<T> = { heading: string } | { contacts: T[] };
@@ -30,11 +31,8 @@ export interface HomeView<T> {
   columns: number;
   /** How many contacts the filter keeps, on every page. */
   count: number;
-  selected: T | null;
-  rows: T[];
   page: number;
   pages: number;
-  perPage: number;
 }
 
 interface HomeOptions {
@@ -111,7 +109,7 @@ export function homeView<T extends { id: number; last_viewed_at?: string | null;
 
   const keeps: Record<Filter, (contact: T) => boolean> = {
     all: () => true,
-    recent: (contact) => Boolean(contact.last_viewed_at) && now.getTime() - Date.parse(contact.last_viewed_at!) <= RECENT_MS,
+    recent: (contact) => Boolean(contact.last_viewed_at) && isWithinDays(contact.last_viewed_at!, RECENT_DAYS, now),
     favourites: (contact) => contact.is_favourite === 1,
     groups: () => true,
   };
@@ -129,7 +127,5 @@ export function homeView<T extends { id: number; last_viewed_at?: string | null;
   const holding = paged.findIndex((lines) => lines.some((line) => 'contacts' in line && line.contacts.some((contact) => contact === selected))) + 1;
   const current = Math.min(pages, Math.max(1, page ?? holding));
   const lines = paged[current - 1];
-  const rows = lines.flatMap((line) => ('contacts' in line ? line.contacts : []));
-  const perPage = Math.max(1, Math.floor(listHeight / lineHeight));
-  return { selected, lines, rows, columns, count: shown.length, page: current, pages, perPage };
+  return { lines, columns, count: shown.length, page: current, pages };
 }
