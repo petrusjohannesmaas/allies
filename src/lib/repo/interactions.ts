@@ -1,6 +1,7 @@
 import type { Db } from '../db';
 import { addActivity, deleteActivity } from './activities';
 import { addCall, deleteCall } from './calls';
+import { CONTACT_NAME } from './contacts';
 
 /** Calls, activities, emails and messages, read as one log from the view. */
 
@@ -41,7 +42,7 @@ export async function listInteractions(db: Db, filter: InteractionFilter = 'all'
   const kinds: readonly InteractionKind[] = FILTER_KINDS[filter];
   const rows = await db.select<Interaction>(
     `SELECT i.kind, i.source_id, i.contact_id, i.day, i.description,
-            TRIM(c.first_name || ' ' || COALESCE(c.last_name, '')) AS contact_name
+            ${CONTACT_NAME} AS contact_name
      FROM interactions i JOIN contacts c ON c.id = i.contact_id
      ORDER BY i.day DESC, i.kind, i.source_id DESC`,
   );

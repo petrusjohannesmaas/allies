@@ -94,3 +94,29 @@ export async function deletePicture(store: PictureStore, name: string | null): P
 export function pictureUrl(bytes: Uint8Array, type: string): string {
   return URL.createObjectURL(new Blob([new Uint8Array(bytes).buffer], { type }));
 }
+
+/**
+ * Reads a stored picture and passes `show` its blob URL, or null when the file
+ * cannot be read. The function returned stops a read that is still running and
+ * releases the URL.
+ */
+export function showPicture(name: string, show: (url: string | null) => void): () => void {
+  let url: string | undefined;
+  let stopped = false;
+
+  pictureStore
+    .read(name)
+    .then((bytes) => {
+      if (stopped) return;
+      url = pictureUrl(bytes, IMAGE_EXTENSIONS[name.split('.').pop() ?? ''] ?? 'application/octet-stream');
+      show(url);
+    })
+    .catch(() => {
+      if (!stopped) show(null);
+    });
+
+  return () => {
+    stopped = true;
+    if (url) URL.revokeObjectURL(url);
+  };
+}

@@ -134,3 +134,11 @@ export async function resizeWindow(width: number, height: number) {
     { timeout: 10_000, timeoutMsg: `The window never became ${width} by ${height}, it was ${seen}` },
   );
 }
+
+// An end-to-end build has no file windows: it takes the path the page holds.
+export async function choosePath(path: string) {
+  await browser.execute((next) => {
+    window.__alliesE2e ??= { opened: [] };
+    window.__alliesE2e.path = next;
+  }, path);
+}

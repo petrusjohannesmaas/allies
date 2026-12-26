@@ -1,4 +1,5 @@
 import type { Db } from '../db';
+import { CONTACT_NAME } from './contacts';
 
 /** A mission as the missions table holds it. */
 export interface Mission {
@@ -34,7 +35,7 @@ export interface ListedMission extends Mission {
 
 export async function listAllMissions(db: Db, status: 'open' | 'done'): Promise<ListedMission[]> {
   return db.select<ListedMission>(
-    `SELECT ${COLUMNS}, TRIM(c.first_name || ' ' || COALESCE(c.last_name, '')) AS contact_name, c.picture
+    `SELECT ${COLUMNS}, ${CONTACT_NAME} AS contact_name, c.picture
        FROM missions JOIN contacts c ON c.id = missions.contact_id
       WHERE missions.done_at IS ${status === 'done' ? 'NOT NULL' : 'NULL'} ${ORDER}`,
   );

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { IMAGE_EXTENSIONS, pictureStore, pictureUrl } from '$lib/repo/pictures';
+  import { showPicture } from '$lib/repo/pictures';
 
   let {
     picture,
@@ -22,29 +22,12 @@
   // so the asset protocol stays off. Every URL is handed back when it is
   // replaced or the avatar goes away.
   $effect(() => {
-    let objectUrl: string | undefined;
-    let cancelled = false;
-
     if (!picture) {
       url = null;
       return;
     }
 
-    pictureStore
-      .read(picture)
-      .then((bytes) => {
-        if (cancelled) return;
-        objectUrl = pictureUrl(bytes, IMAGE_EXTENSIONS[picture.split('.').pop() ?? ''] ?? 'application/octet-stream');
-        url = objectUrl;
-      })
-      .catch(() => {
-        url = null;
-      });
-
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
+    return showPicture(picture, (next) => (url = next));
   });
 </script>
 

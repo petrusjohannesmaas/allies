@@ -11,7 +11,7 @@
   import { home, pickContact } from '../lib/home.svelte';
   import { chooseSavePath, writeTextFile } from '../lib/platform';
   import { contactsForExport, importContacts } from '../lib/repo/contact-import';
-  import { IMAGE_EXTENSIONS, pictureStore, pictureUrl } from '../lib/repo/pictures';
+  import { showPicture } from '../lib/repo/pictures';
   import {
     addContactWithPicture,
     getContactCard,
@@ -50,20 +50,10 @@
   $effect(() => {
     const name = settings.profile.picture;
     if (!name) return;
-    let url: string | undefined;
-    let cancelled = false;
-    pictureStore
-      .read(name)
-      .then((bytes) => {
-        if (cancelled) return;
-        url = pictureUrl(bytes, IMAGE_EXTENSIONS[name.split('.').pop() ?? ''] ?? 'application/octet-stream');
-        photoUrl = url;
-      })
-      .catch(() => {});
+    const stop = showPicture(name, (url) => (photoUrl = url));
     return () => {
-      cancelled = true;
+      stop();
       photoUrl = null;
-      if (url) URL.revokeObjectURL(url);
     };
   });
 

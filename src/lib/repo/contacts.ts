@@ -51,6 +51,9 @@ export function toInput(contact: Contact, tags: string[] = []): ContactInput {
   };
 }
 
+/** The same name in SQL, for a query that names the contacts table `c`. */
+export const CONTACT_NAME = "TRIM(c.first_name || ' ' || COALESCE(c.last_name, ''))";
+
 /** What the list and the contact page need: the name as one string. */
 export function fullName(contact: Pick<Contact, 'first_name' | 'last_name'>): string {
   return [contact.first_name, contact.last_name].filter(Boolean).join(' ');

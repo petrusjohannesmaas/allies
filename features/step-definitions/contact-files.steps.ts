@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { Then, When } from '@wdio/cucumber-framework';
 import { configDir } from './app';
-import { contactRows } from './helpers';
+import { choosePath, contactRows } from './helpers';
 
 const FIELD = '[data-testid="import-contacts-file"]';
 
@@ -45,11 +45,7 @@ Then(/^Home lists the contacts "([^"]+)" and "([^"]+)"$/, async (first: string, 
 // An end-to-end build has no save window: it saves to the path the page holds.
 When('I export the contacts', async () => {
   rmSync(savedFile(), { force: true });
-  await browser.execute((path) => {
-    const page = window as unknown as { __alliesE2e?: { opened: string[]; path?: string } };
-    page.__alliesE2e ??= { opened: [] };
-    page.__alliesE2e.path = path;
-  }, savedFile());
+  await choosePath(savedFile());
   await $('[data-testid="export-contacts"]').click();
 });
 

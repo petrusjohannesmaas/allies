@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, readlinkSync, appendFileSync, existsSync, re
 import { dirname, join } from 'node:path';
 import { After, Then, When } from '@wdio/cucumber-framework';
 import { APP_BINARY, configDir, EMBEDDED_PORT, IDENTIFIER, RELAUNCHED_PIDS } from './app';
-import { contactRows } from './helpers';
+import { choosePath, contactRows } from './helpers';
 
 const DATA = '[data-testid="screen-data"]';
 
@@ -16,15 +16,6 @@ async function openData() {
   await $('aside[data-testid="sidebar"] button[aria-label="Settings"]').click();
   await $('[data-testid="settings-tab-data"]').click();
   await $(DATA).waitForExist({ timeout: 5_000 });
-}
-
-// An end-to-end build has no file windows: it takes the path the page holds.
-async function choosePath(path: string) {
-  await browser.execute((next) => {
-    const page = window as unknown as { __alliesE2e?: { opened: string[]; path?: string } };
-    page.__alliesE2e ??= { opened: [] };
-    page.__alliesE2e.path = next;
-  }, path);
 }
 
 /** The processes running this build on this run's temporary data folder, and no others. */

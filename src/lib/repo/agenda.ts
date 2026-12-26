@@ -1,8 +1,9 @@
 import { addDays, inYear, monthDays } from '../dates';
 import type { Db } from '../db';
+import { CONTACT_NAME } from './contacts';
 import { setMissionDone } from './missions';
 
-/** Every dated item, for the Calendar and later the bell. It never reads the clock. */
+/** Every dated item, for the Calendar and the bell. It never reads the clock. */
 
 export interface AgendaItem {
   kind: 'birthday' | 'reminder' | 'mission';
@@ -35,7 +36,7 @@ interface Dated {
   done: string | null;
 }
 
-const NAME = "TRIM(c.first_name || ' ' || COALESCE(c.last_name, '')) AS contact_name";
+const NAME = `${CONTACT_NAME} AS contact_name`;
 
 const DATED = `
   SELECT 'birthday' AS kind, c.id AS source_id, c.id AS contact_id, ${NAME}, 'Birthday' AS text,
