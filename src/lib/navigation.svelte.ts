@@ -6,8 +6,9 @@ import type { InteractionKind } from '$lib/repo/interactions';
 // which is why the shell's state lives here rather than in App.svelte.
 //
 // The sidebar reaches Home (the contacts), Missions, Interactions, Calendar
-// and Settings. Home's contact buttons also open Interactions. A contact opens from Home, the search box, Calendar or the bell,
-// and a mission opens from Missions, Calendar, the bell or its contact's page.
+// and Settings. Home's contact buttons also open Interactions. A contact opens from Home, the search box,
+// Interactions, Calendar, the bell or another contact's page, and a mission opens from Missions,
+// Calendar, the bell or its contact's page.
 export type Screen = 'home' | 'contact' | 'mission' | 'missions' | 'interactions' | 'calendar' | 'settings';
 
 /** What the add form on Interactions starts with when a contact button on Home opened it. */

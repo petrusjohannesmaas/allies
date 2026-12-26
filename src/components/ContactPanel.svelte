@@ -8,7 +8,7 @@
   import { openLink } from '../lib/platform';
   import { fullName, type Contact, type ContactCard } from '../lib/repo/contacts';
   import type { InteractionKind } from '../lib/repo/interactions';
-  import { whatsappLink, whyNoChat } from '../lib/whatsapp';
+  import { chatFor } from '../lib/whatsapp';
   import Avatar from './Avatar.svelte';
   import IconButton from './IconButton.svelte';
 
@@ -33,14 +33,15 @@
   }
 
   function actionsFor(contact: Contact): Action[] {
-    const chat = contact.phone ? whatsappLink(contact.phone) : null;
-    const noChat = whyNoChat(contact.phone);
+    const chat = chatFor(contact.phone);
     return [
       ...chatActions.map(({ label, icon, kind }) => ({
         label,
         icon,
-        reason: noChat,
-        run: () => void openThen(contact.id, chat!, () => openInteractionForm({ contactId: contact.id, kind })),
+        reason: 'reason' in chat ? chat.reason : undefined,
+        run: () => {
+          if ('url' in chat) void openThen(contact.id, chat.url, () => openInteractionForm({ contactId: contact.id, kind }));
+        },
       })),
       {
         label: 'Email',

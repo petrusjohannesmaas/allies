@@ -24,12 +24,13 @@ export function whatsappLink(phone: string): string | null {
   return /^\d{8,15}$/.test(digits) ? `https://wa.me/${digits}` : null;
 }
 
-/** Why a phone number has no WhatsApp chat to open, or undefined when it has one. */
-export function whyNoChat(phone: string | null): string | undefined {
-  if (!phone) return 'No phone number. Add one with its country code.';
-  if (whatsappLink(phone) !== null) return undefined;
+/** The link that opens a phone number's WhatsApp chat, or why there is no chat to open. */
+export function chatFor(phone: string | null): { url: string } | { reason: string } {
+  if (!phone) return { reason: 'No phone number. Add one with its country code.' };
+  const url = whatsappLink(phone);
+  if (url !== null) return { url };
   // Both + and 0 (00 included) say which country the number is in, so the fault is elsewhere.
   return /^[+0]/.test(compact(phone))
-    ? 'This phone number is not valid. Check its digits.'
-    : 'This number needs a country code. Start it with +, 00 or 0.';
+    ? { reason: 'This phone number is not valid. Check its digits.' }
+    : { reason: 'This number needs a country code. Start it with +, 00 or 0.' };
 }

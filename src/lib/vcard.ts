@@ -215,12 +215,13 @@ function readCard(card: Property[]): VcardContact {
   // "1990-04-15", "19900415" and either with a time. "--04-15" has no year, and
   // nor has an iPhone's date in the year X-APPLE-OMIT-YEAR names.
   const born = unescapeText(first('BDAY'));
-  const dated = /^(\d{4})-?(\d{2})-?(\d{2})(?:T|$)/.exec(born);
-  const omitted = !!dated && !!all('BDAY')[0]?.params.includes(`X-APPLE-OMIT-YEAR=${dated[1]}`);
-  const yearless = omitted ? [born, dated![2], dated![3]] : /^--(\d{2})-?(\d{2})$/.exec(born);
-  const day = dated && !omitted ? `${dated[1]}-${dated[2]}-${dated[3]}` : '';
-  const birthday = day && isRealDate(day) ? day : '';
-  if (born && !birthday) notes.push(`Birthday: ${yearless ? formatDayAndMonth(Number(yearless[1]), Number(yearless[2])) : born}`);
+  const dated = /^(?<year>\d{4})-?(?<month>\d{2})-?(?<day>\d{2})(?:T|$)/.exec(born)?.groups;
+  const omitted = !!dated && !!all('BDAY')[0]?.params.includes(`X-APPLE-OMIT-YEAR=${dated.year}`);
+  const parts = omitted ? dated : /^--(?<month>\d{2})-?(?<day>\d{2})$/.exec(born)?.groups;
+  const yearless = parts ? { month: Number(parts.month), day: Number(parts.day) } : null;
+  const date = dated && !omitted ? `${dated.year}-${dated.month}-${dated.day}` : '';
+  const birthday = date && isRealDate(date) ? date : '';
+  if (born && !birthday) notes.push(`Birthday: ${yearless ? formatDayAndMonth(yearless.month, yearless.day) : born}`);
 
   return {
     firstName,
