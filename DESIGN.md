@@ -122,7 +122,7 @@ The plugin resolves a SQLite path against the app's config folder, not the data 
 
 A backup is one unencrypted zip with a `VACUUM INTO` copy of the database, `pictures/` and `settings.json`. A restore checks the zip, unpacks it to `privatelink.allies.restore` beside the data folder and restarts the app. A plugin registered before the SQL and store plugins then swaps the folders before either opens a file, and keeps the old one as `privatelink.allies.before-restore-<time>`. If the app stops between the two renames, the next start finishes the swap.
 
- End-to-end builds set `XDG_CONFIG_HOME` to a temporary folder, so a test run never touches the real data.
+End-to-end builds set `XDG_CONFIG_HOME` to a temporary folder, so a test run never touches the real data.
 
 ## Dates
 
