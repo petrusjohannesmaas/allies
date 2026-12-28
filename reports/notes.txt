@@ -1,5 +1,4 @@
 DEFERRED
-- 16 October 2026 | #1 | How the user exports or backs up their data. | Low stakes, needs its own issue. The README lists it as a future enhancement.
 OUT OF SCOPE
 - 16 October 2026 | #1 | Gifts and debts. | The issue lists them as out of scope.
 - 16 October 2026 | #1 | Email and system notifications for reminders. Monica emails every reminder on the morning it happens. Outcome 12 says reminders stay inside the app.
@@ -52,7 +51,6 @@ DECISIONS
 - 25 December 2026 | #43 | Missions, Interactions, Calendar, the bell, Profile and Data settings, and the Home chips, toggle, Sort, Import, Export, "⋯", pencils and contact buttons are now in scope. | This supersedes the 18 November 2026 out-of-scope entries from #32 for them, and the 16 October 2026 deferred entry on export and backup.
 - 25 December 2026 | #43 | A whole mission can be marked as done. | This supersedes the 10 November 2026 out-of-scope entry from #19. Otherwise an overdue mission would never leave the bell.
 NOTES
-- 18 November 2026 | #32 | The shell copy's SOURCE reads "uncommitted+changes": the app-shell work it was synced from is not committed. | Commit it in ~/Code/app-shell so the copy has provenance.
 - 16 October 2026 | #1 | Monica 1.6.0 is the reference. | The three screenshots the user keeps outside git are Monica 1.6.0, taken from contact.webp's version marker. Where a detail was not visible there, the rule the user set on 16 October 2026 applies: match Monica.
 - 16 October 2026 | #1 | The admin password in create_ally.html stays in the git history of a public repository after the file is deleted. | Rotate the PocketBase admin password.
 - 16 October 2026 | #1 | tauri-plugin-sql resolves SQLite paths against the config folder, and its reference page wrongly says the app folder. | Checked in the plugin source, wrapper.rs on the v2 branch.
