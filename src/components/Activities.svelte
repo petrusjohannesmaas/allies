@@ -1,7 +1,6 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import IconButton from './IconButton.svelte';
-  import { fieldClass } from '$lib/field';
-  import { cn } from '$lib/utils';
   import { Plus, Trash2, Activity as ActivityIcon } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
@@ -68,11 +67,11 @@
         void run(save);
       }}
     >
-      <select class={cn(fieldClass, 'sm:col-span-2')} data-testid="activity-category" bind:value={category}>
+      <Select class="sm:col-span-2" data-testid="activity-category" bind:value={category}>
         {#each ACTIVITY_CATEGORIES as option (option)}
           <option value={option}>{labelFor(option)}</option>
         {/each}
-      </select>
+      </Select>
       <Input type="date" data-testid="activity-date" bind:value={happenedOn} />
       <Input data-testid="activity-description" placeholder="We went skiing" autocomplete="off" bind:value={description} />
       <Button type="submit" class="sm:col-span-2 justify-self-start" data-testid="save-activity"><Plus aria-hidden="true" />Log activity</Button>

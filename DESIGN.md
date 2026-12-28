@@ -28,7 +28,7 @@ src/
   lib/settings.svelte.ts  the theme and accent, applied to <html>, and the profile, all saved through platform.ts
   lib/accents.ts          the nine accents and the colours worked out from them
   lib/utils.ts            `cn`, used by the shadcn-svelte components
-  lib/field.ts            the Input classes for controls that stay native, such as <select>
+  lib/field.ts            the Input classes for the picture file picker
   lib/components/ui/      the shadcn-svelte components
   lib/categories.ts       the eight contact categories
   lib/activity-categories.ts  the activity categories
@@ -79,7 +79,7 @@ Contact and activity categories are stored in lower case and shown through `labe
 
 ## Controls
 
-- Buttons, text fields, text areas, labels, cards, tooltips and separators are shadcn-svelte components in `src/lib/components/ui/`. Native `<select>` elements take the Input classes.
+- Buttons, text fields, text areas, labels, cards, tooltips and separators are shadcn-svelte components in `src/lib/components/ui/`. Dropdowns are `Select` from the shared shell, a native `<select>` styled like the Input. Never write a bare `<select>`, because WebKitGTK cuts off the text of one with its native look, and `shell.test.ts` fails if one appears.
 - Buttons come in two sizes and an icon-only size. Every clickable element shows a pointer cursor and changes colour on hover. Disabled controls do not.
 - Primary actions show an icon and their text. Row controls (delete, move up, move down) show only an icon through `IconButton.svelte`, which gives the button its `aria-label` and a tooltip from one `label`.
 - Card titles are normal-case headings with a Lucide icon. Field labels are `FieldLabel.svelte`: small and muted, with a Lucide icon in front. A placeholder for an empty field is muted and italic.

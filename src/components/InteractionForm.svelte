@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import { Plus, X } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import { Button } from '$lib/components/ui/button';
@@ -7,7 +8,6 @@
   import { ACTIVITY_CATEGORIES } from '$lib/activity-categories';
   import { labelFor } from '$lib/categories';
   import { today } from '$lib/dates';
-  import { fieldClass } from '$lib/field';
   import type { InteractionDraft } from '$lib/navigation.svelte';
   import type { Contact } from '$lib/repo/contacts';
   import { INTERACTION_KINDS, KIND_LABELS, type InteractionInput, type InteractionKind } from '$lib/repo/interactions';
@@ -58,18 +58,18 @@
   }}
 >
   <ContactSelect {contacts} testid="interaction-contact" bind:value={contactId} />
-  <select class={fieldClass} aria-label="Kind" data-testid="interaction-kind" bind:value={kind}>
+  <Select aria-label="Kind" data-testid="interaction-kind" bind:value={kind}>
     {#each INTERACTION_KINDS as option (option)}
       <option value={option}>{KIND_LABELS[option]}</option>
     {/each}
-  </select>
+  </Select>
   <Input type="date" aria-label="Date" data-testid="interaction-date" bind:value={date} />
   {#if kind === 'activity'}
-    <select class="{fieldClass} col-span-3" aria-label="Category" data-testid="interaction-category" bind:value={category}>
+    <Select class="col-span-3" aria-label="Category" data-testid="interaction-category" bind:value={category}>
       {#each ACTIVITY_CATEGORIES as option (option)}
         <option value={option}>{labelFor(option)}</option>
       {/each}
-    </select>
+    </Select>
   {/if}
   <Textarea class="col-span-3" rows={2} aria-label="Description" data-testid="interaction-description" placeholder="What happened?" bind:value={description} />
   <div class="col-span-3 flex gap-2">
