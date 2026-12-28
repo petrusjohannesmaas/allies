@@ -6,7 +6,7 @@ const capability = JSON.parse(
   readFileSync(resolve(process.cwd(), 'src-tauri/capabilities/default.json'), 'utf8'),
 ) as { permissions: Permission[] };
 
-type Permission = string | { identifier: string; allow?: { path: string }[] };
+type Permission = string | { identifier: string; allow?: { path?: string; url?: string }[] };
 
 // Pictures are the only files the app's own frontend touches, so the fs
 // permissions may name nothing else. Every fs permission must be an object
@@ -57,5 +57,18 @@ describe('the file system capability', () => {
 
   it('never denies the pictures folder', () => {
     expect(JSON.stringify(capability)).not.toContain('"deny"');
+  });
+});
+
+describe('the opener capability', () => {
+  it('the app may open only WhatsApp links and email addresses', () => {
+    const opener = capability.permissions.filter((permission) =>
+      (typeof permission === 'string' ? permission : permission.identifier).startsWith('opener:'),
+    );
+
+    // A plain string such as opener:default would also allow every http, https and tel address.
+    expect(opener).toEqual([
+      { identifier: 'opener:allow-open-url', allow: [{ url: 'https://wa.me/*' }, { url: 'mailto:*' }] },
+    ]);
   });
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Pencil } from '@lucide/svelte';
-  import type { Component, Snippet } from 'svelte';
+  import { untrack, type Component, type Snippet } from 'svelte';
   import IconButton from './IconButton.svelte';
   import * as Card from '$lib/components/ui/card';
 
@@ -9,6 +9,7 @@
     title = '',
     icon: Icon,
     testid,
+    startEditing = false,
     view,
     edit,
   }: {
@@ -18,6 +19,8 @@
     /** A Lucide icon shown in front of the title. */
     icon?: Component<{ class?: string; 'aria-hidden'?: 'true' }>;
     testid?: string;
+    /** Opens the card in edit mode. Read once, when the card mounts. */
+    startEditing?: boolean;
     view: Snippet;
     /** The editor. It gets `close`, which leaves edit mode and drops the draft. */
     edit: Snippet<[() => void]>;
@@ -25,7 +28,7 @@
 
   // The editor exists only while editing, so closing the card, or leaving the
   // page, unmounts it and the draft goes with it.
-  let editing = $state(false);
+  let editing = $state(untrack(() => startEditing));
 
   function close() {
     editing = false;

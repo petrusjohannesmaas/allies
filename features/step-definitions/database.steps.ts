@@ -45,11 +45,11 @@ Then(/^the database has a table for (.+)$/, async (name: string) => {
   if (!tables.includes(name)) throw new Error(`No table for ${name}. The database holds: ${tables.join(', ')}`);
 });
 
-Then('the database has a journal view', async () => {
+Then('the database has an interactions view', async () => {
   const views = objects()
     .filter((object) => object.type === 'view')
     .map((object) => object.name);
-  if (!views.includes('journal')) throw new Error(`No journal view. The database holds: ${views.join(', ')}`);
+  if (!views.includes('interactions')) throw new Error(`No interactions view. The database holds: ${views.join(', ')}`);
 });
 
 Then('every table is empty', async () => {

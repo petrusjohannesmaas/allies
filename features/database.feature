@@ -11,9 +11,8 @@ Feature: The database
     And the database has a table for calls
     And the database has a table for activities
     And the database has a table for reminders
-    And the database has a table for journal_entries
-    And the database has a table for day_ratings
-    And the database has a journal view
+    And the database has a table for correspondence
+    And the database has an interactions view
     And every table is empty
 
   Scenario: The database starts with nothing in it

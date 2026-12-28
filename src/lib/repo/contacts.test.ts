@@ -11,9 +11,9 @@ import {
   getContact,
   getContactCard,
   listContacts,
-  listContactsByLastViewed,
   markViewed,
   searchContacts,
+  setFavourite,
   toInput,
   updateContact,
   type ContactInput,
@@ -278,19 +278,6 @@ describe('deleting a contact', () => {
   });
 });
 
-describe('listContactsByLastViewed', () => {
-  it('sorts by the last view, then by name', async () => {
-    const ada = await addContact(db, input({ firstName: 'Ada', lastName: 'Lovelace' }));
-    const grace = await addContact(db, input({ firstName: 'Grace', lastName: 'Hopper' }));
-    await addContact(db, input({ firstName: 'Alan', lastName: 'Turing' }));
-    await addContact(db, input({ firstName: 'Bea', lastName: 'Abbott' }));
-    await db.execute('UPDATE contacts SET last_viewed_at = $1 WHERE id = $2', ['2026-11-18T10:00:00.000Z', ada]);
-    await db.execute('UPDATE contacts SET last_viewed_at = $1 WHERE id = $2', ['2026-11-18T12:00:00.000Z', grace]);
-
-    expect((await listContactsByLastViewed(db)).map((contact) => contact.first_name)).toEqual(['Grace', 'Ada', 'Bea', 'Alan']);
-  });
-});
-
 describe('getContactCard', () => {
   it('picks the favourite note and the home city', async () => {
     const id = await addContact(db, input());
@@ -326,5 +313,25 @@ describe('getContactCard', () => {
 
     await db.execute('UPDATE addresses SET city = NULL, country = $1 WHERE contact_id = $2', ['South Africa', id]);
     expect((await getContactCard(db, id))?.location).toBe('South Africa');
+  });
+});
+
+describe('favourites', () => {
+  it('a favourite is stored and can be removed', async () => {
+    const ada = await addContact(db, input({ firstName: 'Ada' }));
+    await addContact(db, input({ firstName: 'Grace' }));
+    const marks = async () => (await listContacts(db)).map((contact) => [contact.first_name, contact.is_favourite]);
+
+    await setFavourite(db, ada, true);
+    expect(await marks()).toEqual([
+      ['Ada', 1],
+      ['Grace', 0],
+    ]);
+
+    await setFavourite(db, ada, false);
+    expect(await marks()).toEqual([
+      ['Ada', 0],
+      ['Grace', 0],
+    ]);
   });
 });

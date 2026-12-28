@@ -13,6 +13,8 @@ export interface Contact {
   birthday: string | null;
   picture: string | null;
   last_viewed_at: string | null;
+  /** 1 for a favourite, else 0. */
+  is_favourite: number;
   created_at: string;
 }
 
@@ -49,12 +51,15 @@ export function toInput(contact: Contact, tags: string[] = []): ContactInput {
   };
 }
 
+/** The same name in SQL, for a query that names the contacts table `c`. */
+export const CONTACT_NAME = "TRIM(c.first_name || ' ' || COALESCE(c.last_name, ''))";
+
 /** What the list and the contact page need: the name as one string. */
 export function fullName(contact: Pick<Contact, 'first_name' | 'last_name'>): string {
   return [contact.first_name, contact.last_name].filter(Boolean).join(' ');
 }
 
-const COLUMNS = 'id, category, first_name, last_name, email, phone, birthday, picture, last_viewed_at, created_at';
+const COLUMNS = 'id, category, first_name, last_name, email, phone, birthday, picture, last_viewed_at, is_favourite, created_at';
 
 // A contact known by one name sorts under that name, so the list reads the way
 // the user wrote it down.
@@ -63,13 +68,6 @@ const ORDER_TERMS = `COALESCE(NULLIF(last_name, ''), first_name) COLLATE NOCASE,
 /** Every contact, by last name and then first name. */
 export async function listContacts(db: Db): Promise<Contact[]> {
   return db.select<Contact>(`SELECT ${COLUMNS} FROM contacts ORDER BY ${ORDER_TERMS}`);
-}
-
-/** Every contact, the most recently viewed first, then the never-viewed ones by name. */
-export async function listContactsByLastViewed(db: Db): Promise<Contact[]> {
-  return db.select<Contact>(
-    `SELECT ${COLUMNS} FROM contacts ORDER BY last_viewed_at IS NULL, last_viewed_at DESC, ${ORDER_TERMS}`,
-  );
 }
 
 /** A contact with what Home's panel shows beside it. */
@@ -138,6 +136,11 @@ export async function updateContact(db: Db, id: number, input: ContactInput): Pr
 /** Points the contact row at a picture, or takes the picture away. */
 export async function setPicture(db: Db, id: number, picture: string | null): Promise<void> {
   await db.execute('UPDATE contacts SET picture = $1 WHERE id = $2', [picture, id]);
+}
+
+/** Marks the contact as a favourite, or takes the mark away. */
+export async function setFavourite(db: Db, id: number, favourite: boolean): Promise<void> {
+  await db.execute('UPDATE contacts SET is_favourite = $1 WHERE id = $2', [favourite ? 1 : 0, id]);
 }
 
 /**

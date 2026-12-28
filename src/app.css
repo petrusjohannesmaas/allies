@@ -66,7 +66,7 @@
 }
 
 @layer components {
-  /* A section heading on the dashboard and the journal, outside cards. */
+  /* A section heading in a card on Missions, Calendar and Interactions. */
   .section-title {
     font-size: 0.75rem;
     text-transform: uppercase;

@@ -111,4 +111,43 @@ describe('settings', () => {
 
     expect(store.paths).toEqual(['/home/u/.config/privatelink.allies/settings.json']);
   });
+
+  it('the profile is saved and loaded with the theme and accent', async () => {
+    fakeStore({ theme: 'dark', accent: 'green' });
+    fakeMedia(false);
+    await settings.load();
+
+    await settings.setProfile({ name: 'Sam Smith', subtitle: 'Designer' });
+    vi.resetModules();
+    const { settings: reopened } = await import('./settings.svelte');
+    await reopened.load();
+
+    expect(reopened.profile).toEqual({ name: 'Sam Smith', subtitle: 'Designer', picture: '' });
+    expect(reopened.theme).toBe('dark');
+    expect(reopened.accent).toBe('green');
+  });
+
+  it('replacing or removing the picture removes the old file', async () => {
+    fakeStore();
+    fakeMedia(false);
+    await settings.load();
+    const files = new Map<string, Uint8Array>();
+    const pictures = {
+      write: async (name: string, bytes: Uint8Array) => void files.set(name, bytes),
+      read: async (name: string) => files.get(name)!,
+      remove: async (name: string) => void files.delete(name),
+    };
+    const png = { name: 'me.png', type: 'image/png', bytes: new Uint8Array([1]) };
+    const jpeg = { name: 'me.jpg', type: 'image/jpeg', bytes: new Uint8Array([2]) };
+    const who = { name: 'Sam Smith', subtitle: 'Designer' };
+
+    await settings.setProfile({ ...who, picture: png }, pictures);
+    await settings.setProfile({ ...who, picture: jpeg }, pictures);
+    expect([...files.keys()]).toEqual([settings.profile.picture]);
+    expect(files.get(settings.profile.picture)).toEqual(jpeg.bytes);
+
+    await settings.setProfile({ ...who, picture: null }, pictures);
+    expect(files.size).toBe(0);
+    expect(settings.profile.picture).toBe('');
+  });
 });

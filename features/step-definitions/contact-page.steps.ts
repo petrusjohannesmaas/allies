@@ -78,8 +78,20 @@ When(/^I delete the note "([^"]+)"$/, async (body: string) => {
 });
 
 Then(/^the contact page shows "((?!Born )[^"]+)"$/, async (name: string) => {
-  const shown = await browser.execute(() => document.querySelector('[data-testid="contact-name"]')?.textContent?.trim());
-  expect(shown).toBe(name);
+  // The page loads its contact after it mounts, so the name can come later.
+  let shown: string | undefined;
+  await browser
+    .waitUntil(
+      async () => {
+        shown = await browser.execute(() => document.querySelector('[data-testid="contact-name"]')?.textContent?.trim());
+        return shown === name;
+      },
+      { timeout: 5_000 },
+    )
+    // Written after the wait, since a timeoutMsg string is built before the first read.
+    .catch(() => {
+      throw new Error(`The contact page never showed "${name}", it showed "${shown ?? 'no name'}"`);
+    });
 });
 
 Then(/^the contact page shows the category "([^"]+)"$/, async (category: string) => {

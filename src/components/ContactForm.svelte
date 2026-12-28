@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import { Label } from '$lib/components/ui/label';
   import { fieldClass } from '$lib/field';
   import { cn } from '$lib/utils';
@@ -116,11 +117,11 @@
 
   <Label class="block">
     <FieldLabel as="span">Category</FieldLabel>
-    <select class={fieldClass} data-testid="contact-category" bind:value={input.category}>
+    <Select data-testid="contact-category" bind:value={input.category}>
       {#each CATEGORIES as category (category)}
         <option value={category}>{labelFor(category)}</option>
       {/each}
-    </select>
+    </Select>
   </Label>
 
   <Label class="block">

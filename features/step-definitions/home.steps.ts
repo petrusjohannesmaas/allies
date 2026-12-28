@@ -176,13 +176,15 @@ When('I click Next page', async () => {
   await $('button[aria-label="Next page"]').click();
 });
 
-// Home opens on the page of a random contact, so a scenario that needs the first one goes there.
-When('I go to the first page', async () => {
+// Home opens on the page of a random contact, so a step that needs the first one goes there.
+async function goToFirstPage() {
   for (let { page } = await pager(); page > 1; page--) {
     await $('button[aria-label="Previous page"]').click();
     await waitForPage((now) => now === page - 1, `The pager never reached page ${page - 1}`);
   }
-});
+}
+
+When('I go to the first page', goToFirstPage);
 
 When('I go to the last page', async () => {
   const { page: first, pages } = await pager();
@@ -345,4 +347,118 @@ Then('the panel shows the name of the highlighted row', async () => {
   );
   expect(name).not.toBe('');
   expect(await panelName()).toBe(name);
+});
+
+const ROW_MENU = '[data-testid="row-menu"]';
+const CONFIRM = '[data-testid="row-delete-dialog"]';
+
+const row = (name: string) => `[data-testid="contact-row"][data-contact-name="${name}"]`;
+
+/** Selects the row, which is the one with the "⋯", and picks an item from its menu. */
+async function chooseFromRowMenu(name: string, item: string) {
+  await clickRow(name);
+  await $(`${row(name)} [data-testid="contact-row-menu"]`).click();
+  const choice = $(`${ROW_MENU} [data-testid="${item}"]`);
+  await choice.waitForDisplayed({ timeout: 5_000 });
+  await choice.click();
+}
+
+When(/^I mark "([^"]+)" as a favourite in the row menu$/, async (name: string) => {
+  await chooseFromRowMenu(name, 'row-favourite');
+});
+
+When(/^I choose Delete for "([^"]+)" in the row menu and (cancel|confirm)$/, async (name: string, answer: string) => {
+  await chooseFromRowMenu(name, 'row-delete');
+  const button = $(`${CONFIRM} [data-testid="row-${answer}-delete"]`);
+  await button.waitForDisplayed({ timeout: 5_000 });
+  await button.click();
+  await $(CONFIRM).waitForExist({ reverse: true, timeout: 5_000 });
+});
+
+Then(/^the row "([^"]+)" shows a star$/, async (name: string) => {
+  await $(`${row(name)} [data-testid="contact-row-star"]`).waitForExist({ timeout: 5_000 });
+});
+
+Then(/^the row "([^"]+)" is still listed$/, async (name: string) => {
+  await $(row(name)).waitForExist({ timeout: 5_000 });
+});
+
+Then(/^the row "([^"]+)" is gone$/, async (name: string) => {
+  await $(row(name)).waitForExist({ reverse: true, timeout: 5_000 });
+});
+
+When('I click the Notes pencil in the panel', async () => {
+  await $(`${PANEL} button[aria-label="Edit Notes"]`).click();
+});
+
+Then('the notes are in edit mode', async () => {
+  await $('[data-testid="screen-contact"] [data-testid="notes"] [data-testid="note-form"]').waitForExist({ timeout: 5_000 });
+});
+
+Given('30 contacts exist in two categories', async () => {
+  for (let number = 1; number <= 30; number++) {
+    insertContact({ category: number <= 15 ? 'family' : 'colleague', firstName: 'Contact', lastName: String(number).padStart(2, '0') });
+  }
+});
+
+Given(/^the contact "([^"]+)" has been viewed "([^"]+)"$/, async (name: string, when: string) => {
+  setContactValue(name, 'last_viewed_at', timeFromNow(when));
+});
+
+When(/^I filter Home by "([^"]+)"$/, async (chip: string) => {
+  await $(`[data-testid="chip-${chip.toLowerCase()}"]`).click();
+});
+
+Then(/^the headings "([^"]+)" and "([^"]+)" can be reached$/, async (first: string, second: string) => {
+  const seen = new Set<string>();
+  await goToFirstPage();
+  for (;;) {
+    const headings = await browser.execute(() =>
+      [...document.querySelectorAll('[data-testid="group-heading"]')].map((heading) => heading.textContent?.trim() ?? ''),
+    );
+    for (const heading of headings) seen.add(heading);
+    const { page, pages } = await pager();
+    if (seen.has(first) && seen.has(second)) return;
+    if (page >= pages) break;
+    await $('button[aria-label="Next page"]').click();
+    await waitForPage((now) => now === page + 1, `The pager never reached page ${page + 1}`);
+  }
+  throw new Error(`The headings seen were ${[...seen].join(', ')}`);
+});
+
+When(/^I sort by "([^"]+)"$/, async (label: string) => {
+  await $('[data-testid="sort"]').click();
+  const option = $(`[data-testid="sort-menu"] [data-testid="sort-${label.toLowerCase()}"]`);
+  await option.waitForDisplayed({ timeout: 5_000 });
+  await option.click();
+});
+
+Then(/^the first row on the page reads "([^"]+)"$/, async (name: string) => {
+  await browser.waitUntil(async () => (await contactRows())[0] === name, {
+    timeout: 5_000,
+    timeoutMsg: `The first row is "${(await contactRows())[0]}"`,
+  });
+});
+
+When('I switch to the grid', async () => {
+  await $('button[aria-label="Grid view"]').click();
+});
+
+Then('cards show', async () => {
+  await $(`${LIST} [data-testid="contact-card"]`).waitForDisplayed({ timeout: 5_000 });
+  await $(`${LIST} [data-testid="contact-row"]`).waitForExist({ reverse: true, timeout: 5_000 });
+});
+
+Then('nothing scrolls', async () => {
+  const measure = () =>
+    browser.execute(() =>
+      ['[data-testid="contacts-list"]', '[data-testid="content-panel"]']
+        .map((selector) => document.querySelector(selector) as HTMLElement)
+        .filter((element) => element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth)
+        .map((element) => element.dataset.testid),
+    );
+  await browser.waitUntil(async () => (await measure()).length === 0, {
+    timeout: 5_000,
+    timeoutMsg: `These scroll: ${(await measure()).join(', ')}`,
+  });
 });

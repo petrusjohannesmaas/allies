@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { migratedDb } from '../../test/sqlite-db';
 import type { Db } from '../db';
 import { addContact, blankInput } from './contacts';
-import { addMission, deleteMission, listMissions, hasText, moveTask, addTask, listTasks, setTaskDone, renameTask, deleteTask, updateMission } from './missions';
+import { addMission, deleteMission, listMissions, hasText, moveTask, addTask, listTasks, setTaskDone, renameTask, deleteTask, updateMission, listAllMissions, setMissionDone } from './missions';
 
 let db: Db;
 let contact: number;
@@ -173,5 +173,42 @@ describe('editing a mission', () => {
     expect(await listMissions(db, contact)).toEqual([
       expect.objectContaining({ description: 'Send the photos', due_date: null }),
     ]);
+  });
+});
+
+describe('every mission', () => {
+  it('lists open missions of every contact, soonest first and undated last', async () => {
+    const grace = await addContact(db, { ...blankInput(), firstName: 'Grace' });
+    const quote = await addMission(db, contact, 'Quote', '2027-01-10');
+    await addMission(db, contact, 'Someday', '');
+    await addMission(db, grace, 'Invoice', '2027-01-05');
+    const first = await addTask(db, quote, 'Price it');
+    await addTask(db, quote, 'Send it');
+    await setTaskDone(db, first, true);
+
+    const open = await listAllMissions(db, 'open');
+
+    expect(open.map((mission) => [mission.description, mission.contact_name])).toEqual([
+      ['Invoice', 'Grace'],
+      ['Quote', 'Ada'],
+      ['Someday', 'Ada'],
+    ]);
+    expect(open[1]).toMatchObject({ done: 1, total: 2, picture: null });
+  });
+});
+
+describe('finishing a mission', () => {
+  it('a done mission leaves the open list until it is reopened', async () => {
+    const id = await addMission(db, contact, 'Quote', '');
+    const lists = async () => [
+      (await listAllMissions(db, 'open')).map((mission) => mission.id),
+      (await listAllMissions(db, 'done')).map((mission) => mission.id),
+    ];
+
+    await setMissionDone(db, id, true);
+    expect(await lists()).toEqual([[], [id]]);
+
+    await setMissionDone(db, id, false);
+    expect(await lists()).toEqual([[id], []]);
   });
 });

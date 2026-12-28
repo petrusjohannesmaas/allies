@@ -41,7 +41,6 @@ Given('the app has just started', { timeout: 180_000 }, async () => {
 });
 
 // The sidebar's buttons are icons, named by their aria-label.
-// The sidebar's buttons are icons, named by their aria-label.
 When(/^I open the "([^"]+)" screen$/, async (label: string) => {
   await $(`${SIDEBAR} button[aria-label="${label}"]`).click();
   await browser.waitUntil(
@@ -50,11 +49,10 @@ When(/^I open the "([^"]+)" screen$/, async (label: string) => {
   );
 });
 
-// Interactions shows the journal until its own screen is built.
 const SCREENS: Record<string, string> = {
   Home: 'screen-home',
   Missions: 'screen-missions',
-  Interactions: 'screen-journal',
+  Interactions: 'screen-interactions',
   Calendar: 'screen-calendar',
   Settings: 'settings-page',
 };

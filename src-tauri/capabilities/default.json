@@ -10,6 +10,12 @@
     "sql:default",
     "store:default",
     "sql:allow-execute",
+    "dialog:allow-save",
+    "dialog:allow-open",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://wa.me/*" }, { "url": "mailto:*" }]
+    },
     {
       "identifier": "fs:allow-mkdir",
       "allow": [{ "path": "$APPCONFIG/pictures" }]

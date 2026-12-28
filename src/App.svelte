@@ -1,13 +1,15 @@
 <script lang="ts">
   import { CalendarDays, House, MessagesSquare, Target } from '@lucide/svelte';
   import { appInfo } from './lib/app-info';
-  import { AppShell, Placeholder, type NavItem } from './lib/components/shell';
+  import { AppShell, type NavItem } from './lib/components/shell';
   import { navigation, open, type Screen } from './lib/navigation.svelte';
   import { settings } from './lib/settings.svelte';
+  import Calendar from './screens/Calendar.svelte';
   import Contact from './screens/Contact.svelte';
   import Home from './screens/Home.svelte';
-  import Journal from './screens/Journal.svelte';
+  import Interactions from './screens/Interactions.svelte';
   import Mission from './screens/Mission.svelte';
+  import Missions from './screens/Missions.svelte';
   import Settings from './screens/Settings.svelte';
 
   const home: NavItem = { id: 'home', label: 'Home', icon: House };
@@ -46,20 +48,11 @@
       {:else if navigation.screen === 'mission'}
         <Mission />
       {:else if navigation.screen === 'missions'}
-        <section class="p-6" data-testid="screen-missions">
-          <h1 class="text-xl font-semibold">Missions</h1>
-          <div class="mt-6"><Placeholder title="Missions" note="Every mission with its ally's avatar. Not built yet." /></div>
-        </section>
+        <Missions />
       {:else if navigation.screen === 'interactions'}
-        <!-- The journal stands in until the interactions log is built. -->
-        <Journal />
+        <Interactions />
       {:else if navigation.screen === 'calendar'}
-        <section class="p-6" data-testid="screen-calendar">
-          <h1 class="text-xl font-semibold">Calendar</h1>
-          <div class="mt-6">
-            <Placeholder title="Calendar" note="Birthdays, reminders and mission due dates. Not built yet." />
-          </div>
-        </section>
+        <Calendar />
       {:else}
         <Settings />
       {/if}

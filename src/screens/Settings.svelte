@@ -3,6 +3,8 @@
   import { InfoSection, Placeholder, SettingsShell } from '$lib/components/shell';
   import { navigation } from '$lib/navigation.svelte';
   import Appearance from './Appearance.svelte';
+  import Data from './Data.svelte';
+  import Profile from './Profile.svelte';
 </script>
 
 <SettingsShell uniqueLabel="Email" bind:section={navigation.settingsSection}>
@@ -23,9 +25,9 @@
     </InfoSection>
   {/snippet}
   {#snippet profile()}
-    <Placeholder title="Profile" note="Your name, subtitle and picture, as Zaimu has them. Not built yet." />
+    <Profile />
   {/snippet}
   {#snippet data()}
-    <Placeholder title="Data" note="Backup and export. Not built yet." />
+    <Data />
   {/snippet}
 </SettingsShell>

@@ -1,4 +1,5 @@
 import type { Db } from '../db';
+import { CONTACT_NAME } from './contacts';
 
 /** A mission as the missions table holds it. */
 export interface Mission {
@@ -6,6 +7,8 @@ export interface Mission {
   contact_id: number;
   description: string;
   due_date: string | null;
+  /** When the mission was marked as done, and null while it is open. */
+  done_at: string | null;
   /** Ticked tasks. */
   done: number;
   /** All tasks. */
@@ -13,16 +16,41 @@ export interface Mission {
 }
 
 /** Soonest due date first, and a mission with no date last. */
-const ORDER = 'ORDER BY due_date IS NULL, due_date, id';
+const ORDER = 'ORDER BY due_date IS NULL, due_date, missions.id';
+
+/** A mission's own columns and its progress. */
+const COLUMNS = `missions.*,
+  (SELECT COUNT(*) FROM tasks WHERE tasks.mission_id = missions.id AND tasks.is_done = 1) AS done,
+  (SELECT COUNT(*) FROM tasks WHERE tasks.mission_id = missions.id) AS total`;
 
 export async function listMissions(db: Db, contactId: number): Promise<Mission[]> {
-  return db.select<Mission>(
-    `SELECT missions.*,
-            (SELECT COUNT(*) FROM tasks WHERE tasks.mission_id = missions.id AND tasks.is_done = 1) AS done,
-            (SELECT COUNT(*) FROM tasks WHERE tasks.mission_id = missions.id) AS total
-       FROM missions WHERE contact_id = $1 ${ORDER}`,
-    [contactId],
+  return db.select<Mission>(`SELECT ${COLUMNS} FROM missions WHERE contact_id = $1 ${ORDER}`, [contactId]);
+}
+
+/** A mission with the contact it belongs to, as the Missions screen lists it. */
+export interface ListedMission extends Mission {
+  contact_name: string;
+  picture: string | null;
+}
+
+export async function listAllMissions(db: Db, status: 'open' | 'done'): Promise<ListedMission[]> {
+  return db.select<ListedMission>(
+    `SELECT ${COLUMNS}, ${CONTACT_NAME} AS contact_name, c.picture
+       FROM missions JOIN contacts c ON c.id = missions.contact_id
+      WHERE missions.done_at IS ${status === 'done' ? 'NOT NULL' : 'NULL'} ${ORDER}`,
   );
+}
+
+export async function setMissionDone(db: Db, id: number, done: boolean): Promise<void> {
+  await db.execute("UPDATE missions SET done_at = CASE WHEN $2 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END WHERE id = $1", [
+    id,
+    done ? 1 : 0,
+  ]);
+}
+
+export async function getMission(db: Db, id: number): Promise<Mission | null> {
+  const rows = await db.select<Mission>(`SELECT ${COLUMNS} FROM missions WHERE id = $1`, [id]);
+  return rows[0] ?? null;
 }
 
 export async function addMission(db: Db, contactId: number, description: string, dueDate: string): Promise<number> {

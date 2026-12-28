@@ -3,7 +3,10 @@
 import Database from '@tauri-apps/plugin-sql';
 import { mkdir, readFile, remove, writeFile } from '@tauri-apps/plugin-fs';
 import { appConfigDir, BaseDirectory, join } from '@tauri-apps/api/path';
+import { invoke } from '@tauri-apps/api/core';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { LazyStore } from '@tauri-apps/plugin-store';
+import { openUrl } from '@tauri-apps/plugin-opener';
 
 /** A connection to the database the SQL plugin opened for the app. */
 export type PluginDatabase = Database;
@@ -49,6 +52,7 @@ function isMissingFile(error: unknown): boolean {
 export type SavedSettings = {
   theme?: unknown;
   accent?: unknown;
+  profile?: unknown;
 };
 
 // The store opens on first use, at an absolute path in the config folder next
@@ -64,13 +68,69 @@ async function settingsStore(): Promise<LazyStore> {
 
 export async function loadSettings(): Promise<SavedSettings> {
   const settingsFile = await settingsStore();
-  const [theme, accent] = await Promise.all([settingsFile.get('theme'), settingsFile.get('accent')]);
-  return { theme, accent };
+  const [theme, accent, profile] = await Promise.all(['theme', 'accent', 'profile'].map((key) => settingsFile.get(key)));
+  return { theme, accent, profile };
 }
 
-export async function saveSettings(values: { theme: string; accent: string }): Promise<void> {
+/** A key that is left out keeps what the file holds. */
+export async function saveSettings(values: { theme: string; accent: string; profile?: object }): Promise<void> {
   const settingsFile = await settingsStore();
   await settingsFile.set('theme', values.theme);
   await settingsFile.set('accent', values.accent);
+  if (values.profile) await settingsFile.set('profile', values.profile);
   await settingsFile.save();
+}
+
+/** What an end-to-end build records on the page instead of leaving the app, for a scenario to read. */
+export type AlliesE2e = {
+  /** The addresses the app asked to open, oldest first. */
+  opened: string[];
+  /** What a save or open window would have chosen, set by a scenario. */
+  path?: string;
+};
+
+declare global {
+  interface Window {
+    __alliesE2e?: AlliesE2e;
+  }
+}
+
+/** Hands an address to the program that opens it. The capability allows WhatsApp links and email addresses only. */
+export async function openLink(url: string): Promise<void> {
+  if (import.meta.env.VITE_E2E) {
+    window.__alliesE2e ??= { opened: [] };
+    window.__alliesE2e.opened.push(url);
+    return;
+  }
+  await openUrl(url);
+}
+
+/** Asks where to save a file. Null means the user closed the window without saving. */
+export async function chooseSavePath(name: string, extension: string): Promise<string | null> {
+  if (import.meta.env.VITE_E2E) return window.__alliesE2e?.path ?? null;
+  return save({
+    defaultPath: `${name}.${extension}`,
+    filters: [{ name: `${extension.toUpperCase()} files`, extensions: [extension] }],
+  });
+}
+
+/** Writes a contact file at the chosen path. The command refuses any path that does not end in `.vcf`. */
+export async function writeTextFile(path: string, text: string): Promise<void> {
+  await invoke('write_contact_file', { path, text });
+}
+
+/** Asks which file to open. Null means the user closed the window without choosing. */
+export async function chooseOpenPath(extension: string): Promise<string | null> {
+  if (import.meta.env.VITE_E2E) return window.__alliesE2e?.path ?? null;
+  return open({ filters: [{ name: `${extension.toUpperCase()} files`, extensions: [extension] }] });
+}
+
+/** Saves the database, pictures and settings to one zip file. */
+export async function backUp(path: string): Promise<void> {
+  await invoke('back_up', { path });
+}
+
+/** Replaces the data with what the backup holds. The app restarts, so this returns only on a refusal, by throwing. */
+export async function restoreBackup(path: string): Promise<void> {
+  await invoke('restore', { path });
 }

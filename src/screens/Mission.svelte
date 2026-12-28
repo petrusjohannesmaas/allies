@@ -1,24 +1,25 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
-  import { AlignLeft, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, ListChecks, Plus, Trash2, X } from '@lucide/svelte';
+  import { AlignLeft, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Check, ListChecks, Plus, RotateCcw, Trash2, X } from '@lucide/svelte';
   import * as Card from '$lib/components/ui/card';
   import EditableCard from '../components/EditableCard.svelte';
   import FieldLabel from '../components/FieldLabel.svelte';
   import IconButton from '../components/IconButton.svelte';
   import MissionForm from '../components/MissionForm.svelte';
   import { db } from '../lib/db';
-  import { goBackFromMission, navigation } from '../lib/navigation.svelte';
+  import { backLabel, goBack, navigation } from '../lib/navigation.svelte';
   import { fullName, getContact, type Contact } from '../lib/repo/contacts';
   import {
     addTask,
     deleteMission,
     deleteTask,
-    listMissions,
+    getMission,
     listTasks,
     hasText,
     moveTask,
     renameTask,
+    setMissionDone,
     setTaskDone,
     updateMission,
     type Mission,
@@ -44,13 +45,21 @@
   async function load(contactId: number, missionId: number) {
     const connection = await db();
     contact = await getContact(connection, contactId);
-    mission = (await listMissions(connection, contactId)).find((candidate) => candidate.id === missionId) ?? null;
+    mission = await getMission(connection, missionId);
     tasks = mission ? await listTasks(connection, mission.id) : [];
     missing = mission === null;
   }
 
   async function reload() {
     if (navigation.contactId !== null && navigation.missionId !== null) await load(navigation.contactId, navigation.missionId);
+  }
+
+  function markDone(done: boolean) {
+    return run(async () => {
+      if (!mission) return;
+      await setMissionDone(await db(), mission.id, done);
+      await reload();
+    });
   }
 
   async function run(action: () => Promise<void>) {
@@ -66,10 +75,10 @@
 <section class="p-6" data-testid="screen-mission">
   {#if missing}
     <p class="text-sm text-muted-foreground" data-testid="mission-missing">That mission is gone.</p>
-    <Button variant="outline" class="mt-4" data-testid="back-to-contact" onclick={goBackFromMission}><ArrowLeft aria-hidden="true" />Back</Button>
+    <Button variant="outline" class="mt-4" data-testid="back-to-contact" onclick={goBack}><ArrowLeft aria-hidden="true" />Back</Button>
   {:else if mission && contact}
-    <Button variant="outline" class="mb-4" data-testid="back-to-contact" onclick={goBackFromMission}>
-      <ArrowLeft aria-hidden="true" />Back to {fullName(contact)}
+    <Button variant="outline" class="mb-4" data-testid="back-to-contact" onclick={goBack}>
+      <ArrowLeft aria-hidden="true" />{backLabel(fullName(contact))}
     </Button>
 
     {#if failure}<p class="error mb-2" data-testid="mission-failure">{failure}</p>{/if}
@@ -154,7 +163,7 @@
                 run(async () => {
                   if (!mission) return;
                   await deleteMission(await db(), mission.id);
-                  goBackFromMission();
+                  goBack();
                 })}
             >
               <Trash2 aria-hidden="true" />Delete mission
@@ -163,7 +172,14 @@
           </div>
         </Card.Root>
       {:else}
-        <Button variant="destructive" data-testid="delete-mission" onclick={() => (confirming = true)}><Trash2 aria-hidden="true" />Delete mission</Button>
+        <div class="flex gap-2">
+          {#if mission.done_at}
+            <Button variant="outline" data-testid="reopen-mission" onclick={() => markDone(false)}><RotateCcw aria-hidden="true" />Reopen</Button>
+          {:else}
+            <Button variant="outline" data-testid="mark-mission-done" onclick={() => markDone(true)}><Check aria-hidden="true" />Mark as done</Button>
+          {/if}
+          <Button variant="destructive" data-testid="delete-mission" onclick={() => (confirming = true)}><Trash2 aria-hidden="true" />Delete mission</Button>
+        </div>
       {/if}
     </div>
   {/if}

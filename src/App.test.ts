@@ -84,7 +84,7 @@ describe('the shell', () => {
 
   it.each([
     ['missions', 'screen-missions'],
-    ['interactions', 'screen-journal'],
+    ['interactions', 'screen-interactions'],
     ['calendar', 'screen-calendar'],
   ] as const)('opens %s from the sidebar', async (id, testId) => {
     render(App);

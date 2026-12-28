@@ -13,10 +13,12 @@
     contact,
     tags,
     onsave,
+    startEditing = false,
   }: {
     contact: Contact;
     tags: string[];
     onsave: (result: ContactFormResult) => void | Promise<void>;
+    startEditing?: boolean;
   } = $props();
 
   const placeholder = 'italic text-muted-foreground';
@@ -33,7 +35,7 @@
   }
 </script>
 
-<EditableCard label="contact details" testid="contact-header">
+<EditableCard label="contact details" testid="contact-header" {startEditing}>
   {#snippet view()}
     <div class="flex flex-wrap items-start gap-6 pr-12">
       <div class="flex items-center gap-4">

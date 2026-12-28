@@ -1,8 +1,9 @@
 import { Then, When } from '@wdio/cucumber-framework';
 import { withDatabase } from './data';
-import { openCardEditor, setFieldValue, typeInto } from './helpers';
+import { chooseOption, openCardEditor, setFieldValue, typeInto } from './helpers';
 
 const BOX = '[data-testid="missions"]';
+const LIST = '[data-testid="screen-missions"]';
 const SCREEN = '[data-testid="screen-mission"]';
 const TASKS = `${SCREEN} [data-testid="mission-tasks"]`;
 const DETAILS = `${SCREEN} [data-testid="mission-details"]`;
@@ -158,4 +159,67 @@ Then(/^the mission "([^"]+)" is due (\d{4}-\d{2}-\d{2})$/, async (description: s
 
 Then('no missions are listed', async () => {
   await $(`${BOX} [data-testid="missions-empty"]`).waitForExist({ timeout: 5_000 });
+});
+
+/** The rows of the Missions screen, each with its mission and contact. */
+async function screenMissions(): Promise<{ description: string; contact: string }[]> {
+  return browser.execute((selector) => {
+    return [...document.querySelectorAll(`${selector} [data-testid="mission-row"]`)].map((row) => ({
+      description: row.querySelector('[data-testid="mission-text"]')?.textContent?.trim() ?? '',
+      contact: row.querySelector('[data-testid="mission-contact-name"]')?.textContent?.trim() ?? '',
+    }));
+  }, LIST);
+}
+
+async function waitForRow(description: string, contact: string) {
+  await browser.waitUntil(
+    async () => (await screenMissions()).some((row) => row.description === description && row.contact === contact),
+    { timeout: 5_000, timeoutMsg: `The Missions screen never listed "${description}" for ${contact}` },
+  );
+}
+
+When(/^I add the mission "([^"]+)" for "([^"]+)" on Missions$/, async (description: string, name: string) => {
+  await chooseOption(`${LIST} [data-testid="mission-contact"]`, name);
+  await typeInto(`${LIST} [data-testid="mission-details-description"]`, description);
+  await $(`${LIST} [data-testid="save-mission-details"]`).click();
+  await waitForRow(description, name);
+});
+
+When(/^I open "([^"]+)" from the Missions screen$/, async (description: string) => {
+  const clicked = await browser.execute(
+    (selector, wanted) => {
+      const rows = [...document.querySelectorAll(`${selector} [data-testid="mission-row"]`)];
+      const row = rows.find((candidate) => candidate.querySelector('[data-testid="mission-text"]')?.textContent?.trim() === wanted);
+      if (!row) return false;
+      (row.querySelector('[data-testid="open-mission"]') as HTMLButtonElement).click();
+      return true;
+    },
+    LIST,
+    description,
+  );
+  if (!clicked) throw new Error(`No mission reading "${description}" on the Missions screen`);
+  await $(SCREEN).waitForExist({ timeout: 5_000 });
+});
+
+When('I mark the mission as done', async () => {
+  await $(`${SCREEN} [data-testid="mark-mission-done"]`).click();
+  await $(`${SCREEN} [data-testid="reopen-mission"]`).waitForExist({ timeout: 5_000 });
+});
+
+When('I go back from the mission', async () => {
+  await $(`${SCREEN} [data-testid="back-to-contact"]`).click();
+  await $(SCREEN).waitForExist({ reverse: true, timeout: 5_000 });
+});
+
+When('I show the done missions', async () => {
+  await $(`${LIST} [data-testid="chip-done"]`).click();
+});
+
+Then(/^the Missions screen lists "([^"]+)" for "([^"]+)"$/, async (description: string, name: string) => {
+  await waitForRow(description, name);
+});
+
+Then(/^the Missions screen does not list "([^"]+)"$/, async (description: string) => {
+  await $(`${LIST} [data-testid="missions-empty"]`).waitForExist({ timeout: 5_000 });
+  expect((await screenMissions()).map((row) => row.description)).not.toContain(description);
 });

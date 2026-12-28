@@ -2,14 +2,17 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { tick } from 'svelte';
 import { beforeEach, describe, expect, it } from 'vitest';
 import Home from './Home.svelte';
+import { today } from '$lib/dates';
 import { db } from '$lib/db';
 import { home } from '$lib/home.svelte';
 import { addContact, blankInput } from '$lib/repo/contacts';
+import { addReminder } from '$lib/repo/reminders';
 
 async function reset() {
   const connection = await db();
   await connection.execute('DELETE FROM contacts');
   home.selectedId = null;
+  home.chip = 'all';
   return connection;
 }
 
@@ -84,5 +87,90 @@ describe('the contact list and the panel', () => {
 
     await waitFor(() => expect(screen.getByTestId('contacts-list')).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId('panel-name').textContent).toBe('Grace'));
+  });
+});
+
+describe('the chips', () => {
+  it('an empty Favourites says so and keeps the panel', async () => {
+    const connection = await reset();
+    home.selectedId = await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+
+    render(Home);
+    await waitFor(() => expect(screen.getByTestId('panel-name').textContent).toBe('Ada'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
+
+    expect(screen.getByTestId('contacts-list').textContent?.trim()).toBe('No favourites yet');
+    expect(screen.getByTestId('panel-name').textContent).toBe('Ada');
+  });
+});
+
+describe('the row menu', () => {
+  it('a favourite that cannot be stored says so', async () => {
+    const connection = await reset();
+    await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+    await connection.execute(
+      "CREATE TEMP TRIGGER refuse_favourite BEFORE UPDATE OF is_favourite ON contacts BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    render(Home);
+    await fireEvent.keyDown(await screen.findByTestId('contact-row-menu'), { key: 'Enter' });
+    await fireEvent.keyDown(await screen.findByTestId('row-favourite'), { key: 'Enter' });
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('refused'));
+    expect(within(rowOf('Ada')).queryByTestId('contact-row-star')).toBeNull();
+    await connection.execute('DROP TRIGGER refuse_favourite');
+  });
+});
+
+describe('the bell', () => {
+  it('deleting a contact takes their follow-ups off the bell', async () => {
+    const connection = await reset();
+    const ada = await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+    await addReminder(connection, ada, today(), 'Send the notes', false);
+
+    render(Home);
+    await screen.findByTestId('notifications-dot');
+    await fireEvent.keyDown(await screen.findByTestId('contact-row-menu'), { key: 'Enter' });
+    await fireEvent.keyDown(await screen.findByTestId('row-delete'), { key: 'Enter' });
+    await fireEvent.click(await screen.findByTestId('row-confirm-delete'));
+
+    await screen.findByTestId('contacts-empty');
+    await waitFor(() => expect(screen.queryByTestId('notifications-dot')).toBeNull());
+  });
+
+  it('a follow-up that cannot be marked as done says so and stays listed', async () => {
+    const connection = await reset();
+    const ada = await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+    await addReminder(connection, ada, today(), 'Send the notes', false);
+    await connection.execute(
+      "CREATE TEMP TRIGGER refuse_done BEFORE UPDATE ON reminders BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+
+    render(Home);
+    await screen.findByTestId('notifications-dot');
+    await fireEvent.click(screen.getByTestId('notifications'));
+    await fireEvent.click(await screen.findByTestId('follow-up-done'));
+
+    const list = screen.getByTestId('follow-ups');
+    await waitFor(() => expect(within(list).getByRole('alert').textContent).toContain('refused'));
+    expect(within(list).getByTestId('follow-up-text').textContent).toBe('Send the notes');
+    await connection.execute('DROP TRIGGER refuse_done');
+  });
+
+  it('an imported birthday shows on the bell', async () => {
+    await reset();
+    const day = today().slice(4);
+    const year = day === '-02-29' ? '1992' : '1990';
+    const card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Hopper;Grace;;;', `BDAY:${year}${day}`, 'END:VCARD', ''].join('\r\n');
+
+    render(Home);
+    await screen.findByTestId('contacts-empty');
+    expect(screen.queryByTestId('notifications-dot')).toBeNull();
+    await fireEvent.change(screen.getByTestId('import-contacts-file'), {
+      target: { files: [new File([card], 'contacts.vcf')] },
+    });
+
+    await waitFor(() => expect(screen.getByTestId('home-message').textContent).toBe('1 added and 0 skipped.'));
+    await screen.findByTestId('notifications-dot');
   });
 });

@@ -13,15 +13,6 @@ const CATEGORIES = [
   'online',
 ];
 
-interface JournalRow {
-  kind: string;
-  source_id: number | null;
-  day: string;
-  body: string | null;
-  face: number | null;
-  contact_id: number | null;
-}
-
 let db: Db;
 
 beforeEach(() => {
@@ -68,7 +59,7 @@ describe('the migration', () => {
     const files = migrationFiles();
     expect(files.length).toBeGreaterThan(0);
     expect(files.join('\n')).toContain('CREATE TABLE contacts');
-    expect(files.join('\n')).toContain('CREATE VIEW journal');
+    expect(files.join('\n')).toContain('CREATE VIEW interactions');
   });
 });
 
@@ -95,26 +86,6 @@ describe('the contacts table', () => {
     );
     expect(rows[0].created_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(rows[0].birthday).toBeNull();
-  });
-});
-
-describe('the day ratings table', () => {
-  it('refuses a second rating for the same day', async () => {
-    await db.execute('INSERT INTO day_ratings (day, face) VALUES ($1, $2)', ['2026-10-16', 2]);
-    await expect(db.execute('INSERT INTO day_ratings (day, face) VALUES ($1, $2)', ['2026-10-16', 3])).rejects.toThrow(
-      /UNIQUE constraint failed/,
-    );
-  });
-
-  it('keeps a rating for each different day', async () => {
-    await db.execute('INSERT INTO day_ratings (day, face) VALUES ($1, $2)', ['2026-10-16', 1]);
-    await expect(db.execute('INSERT INTO day_ratings (day, face) VALUES ($1, $2)', ['2026-10-17', 3])).resolves.toBeTruthy();
-  });
-
-  it.each([0, 4, -1])('refuses the face %i', async (face) => {
-    await expect(db.execute('INSERT INTO day_ratings (day, face) VALUES ($1, $2)', ['2026-10-16', face])).rejects.toThrow(
-      /CHECK constraint failed/,
-    );
   });
 });
 
@@ -198,6 +169,16 @@ describe('deleting a contact', () => {
     });
   });
 
+  it('deleting a contact deletes their emails and messages', async () => {
+    const ada = await addContact('Ada');
+    await db.execute("INSERT INTO correspondence (contact_id, kind, sent_on, description) VALUES ($1, 'email', '2026-12-02', 'Invoice')", [ada]);
+    await db.execute("INSERT INTO correspondence (contact_id, kind, sent_on, description) VALUES ($1, 'message', '2026-12-05', 'See you')", [ada]);
+
+    await db.execute('DELETE FROM contacts WHERE id = $1', [ada]);
+
+    expect(await db.select('SELECT * FROM correspondence')).toEqual([]);
+  });
+
   it('sets another contact\'s significant other to null and leaves the contact', async () => {
     const ada = await addContact('Ada');
     const alan = await addContact('Alan');
@@ -223,68 +204,6 @@ describe('deleting a contact', () => {
     const rows = await db.select('SELECT * FROM contact_children');
     expect(rows).toEqual([]);
     expect(await db.select('SELECT id FROM contacts WHERE id = $1', [parent])).toHaveLength(1);
-  });
-});
-
-describe('the journal view', () => {
-  it('lists manual entries, ratings, activities and calls as one set of rows', async () => {
-    const contact = await addContact('Ada');
-    await db.execute('INSERT INTO journal_entries (entry_date, body) VALUES ($1, $2)', ['2026-10-03', 'A quiet day']);
-    await db.execute('INSERT INTO day_ratings (day, face) VALUES ($1, $2)', ['2026-10-04', 3]);
-    await db.execute('INSERT INTO activities (contact_id, category, happened_on, description) VALUES ($1, $2, $3, $4)', [
-      contact,
-      'ate at a restaurant',
-      '2026-10-05',
-      'Dinner at the Botanicals',
-    ]);
-    await db.execute('INSERT INTO calls (contact_id, called_on, description) VALUES ($1, $2, $3)', [contact, '2026-10-06', 'Caught up']);
-
-    const rows = await db.select<JournalRow>('SELECT * FROM journal ORDER BY day, kind');
-    expect(rows).toEqual([
-      { kind: 'entry', source_id: 1, day: '2026-10-03', body: 'A quiet day', face: null, contact_id: null },
-      { kind: 'rating', source_id: null, day: '2026-10-04', body: null, face: 3, contact_id: null },
-      { kind: 'activity', source_id: 1, day: '2026-10-05', body: 'Dinner at the Botanicals', face: null, contact_id: contact },
-      { kind: 'call', source_id: 1, day: '2026-10-06', body: 'Caught up', face: null, contact_id: contact },
-    ]);
-  });
-
-  it('has no row for a deleted activity', async () => {
-    const contact = await addContact('Ada');
-    await db.execute('INSERT INTO activities (contact_id, category, happened_on, description) VALUES ($1, $2, $3, $4)', [
-      contact,
-      'did sport together',
-      '2026-10-05',
-      'Ran 10 km',
-    ]);
-    await db.execute('DELETE FROM activities WHERE id = 1');
-    expect(await db.select('SELECT * FROM journal')).toEqual([]);
-  });
-
-  it('has no row for a deleted call', async () => {
-    const contact = await addContact('Ada');
-    await db.execute('INSERT INTO calls (contact_id, called_on, description) VALUES ($1, $2, $3)', [contact, '2026-10-06', 'Caught up']);
-    await db.execute('DELETE FROM calls WHERE id = 1');
-    expect(await db.select('SELECT * FROM journal')).toEqual([]);
-  });
-
-  it('takes the automatic rows with it when the contact goes', async () => {
-    const contact = await addContact('Ada');
-    await db.execute('INSERT INTO activities (contact_id, category, happened_on, description) VALUES ($1, $2, $3, $4)', [
-      contact,
-      'went to the theater',
-      '2026-10-05',
-      'The Nutcracker',
-    ]);
-    await db.execute('INSERT INTO calls (contact_id, called_on, description) VALUES ($1, $2, $3)', [contact, '2026-10-06', 'Chat']);
-    await db.execute('DELETE FROM contacts WHERE id = $1', [contact]);
-    expect(await db.select('SELECT * FROM journal')).toEqual([]);
-  });
-
-  it('keeps a manual entry that no contact owns', async () => {
-    const contact = await addContact('Ada');
-    await db.execute('INSERT INTO journal_entries (entry_date, body) VALUES ($1, $2)', ['2026-10-03', 'A quiet day']);
-    await db.execute('DELETE FROM contacts WHERE id = $1', [contact]);
-    expect(await db.select<JournalRow>('SELECT kind FROM journal')).toEqual([{ kind: 'entry' }]);
   });
 });
 
@@ -315,5 +234,53 @@ describe('deleting a mission', () => {
     await db.execute('DELETE FROM missions WHERE id = $1', [mission]);
 
     expect(await db.select('SELECT * FROM tasks')).toEqual([]);
+  });
+});
+
+describe('migration 0005', () => {
+  it('migration 0005 drops the journal and keeps calls and activities', async () => {
+    const { db, applyMigration } = steppedDb();
+    for (const index of [0, 1, 2, 3]) applyMigration(index);
+    await db.execute("INSERT INTO contacts (id, category, first_name) VALUES (1, 'friend', 'Ada')");
+    await db.execute("INSERT INTO journal_entries (entry_date, body) VALUES ('2026-12-01', 'A quiet day')");
+    await db.execute("INSERT INTO day_ratings (day, face) VALUES ('2026-12-01', 3)");
+    await db.execute("INSERT INTO calls (contact_id, called_on, description) VALUES (1, '2026-12-02', 'Caught up')");
+    await db.execute(
+      "INSERT INTO activities (contact_id, category, happened_on, description) VALUES (1, 'did sport together', '2026-12-03', 'Ran 10 km')",
+    );
+
+    applyMigration(4);
+
+    expect(await db.select("SELECT name FROM sqlite_master WHERE name IN ('journal', 'journal_entries', 'day_ratings')")).toEqual([]);
+    expect(await db.select('SELECT id, contact_id, called_on, description FROM calls')).toEqual([
+      { id: 1, contact_id: 1, called_on: '2026-12-02', description: 'Caught up' },
+    ]);
+    expect(await db.select('SELECT * FROM activities')).toEqual([
+      { id: 1, contact_id: 1, category: 'did sport together', happened_on: '2026-12-03', description: 'Ran 10 km' },
+    ]);
+  });
+});
+
+describe('migration 0006', () => {
+  it('migration 0006 marks nothing as done', async () => {
+    const { db, applyMigration } = steppedDb();
+    for (const index of [0, 1, 2, 3, 4]) applyMigration(index);
+    await db.execute("INSERT INTO contacts (id, category, first_name, birthday) VALUES (1, 'friend', 'Ada', '1990-12-10')");
+    await db.execute("INSERT INTO missions (id, contact_id, description, due_date) VALUES (1, 1, 'Quote', '2027-01-10')");
+    await db.execute("INSERT INTO reminders (id, contact_id, description, remind_on) VALUES (1, 1, 'Call Ada', '2027-01-12')");
+    const rows = async () => [
+      await db.select('SELECT * FROM contacts'),
+      await db.select('SELECT * FROM missions'),
+      await db.select('SELECT * FROM reminders'),
+    ];
+    const [contacts, missions, reminders] = await rows();
+
+    applyMigration(5);
+
+    expect(await rows()).toEqual([
+      [{ ...(contacts[0] as object), birthday_done_on: null }],
+      [{ ...(missions[0] as object), done_at: null }],
+      [{ ...(reminders[0] as object), done_on: null }],
+    ]);
   });
 });

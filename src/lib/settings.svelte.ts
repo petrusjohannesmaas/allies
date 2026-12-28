@@ -7,9 +7,26 @@ import {
 } from './accents';
 import { DEFAULT_THEME, isThemePreference, resolveTheme, type ThemeId, type ThemePreference } from '../themes';
 import { loadSettings, saveSettings } from './platform';
+import { deletePicture, pictureStore, savePicture, type ChosenFile, type PictureStore } from './repo/pictures';
+
+/** What the profile menu shows. `picture` is a file name in the pictures folder, or empty for none. */
+export type Profile = { name: string; subtitle: string; picture: string };
+
+/** A picture left out is kept, and null removes it. */
+export type ProfileChanges = { name: string; subtitle: string; picture?: ChosenFile | null };
+
+// The profile picture is stored under the id of no contact.
+const PROFILE_PICTURE_ID = 0;
+
+function toProfile(value: unknown): Profile {
+  const saved = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const text = (field: unknown) => (typeof field === 'string' ? field : '');
+  return { name: text(saved.name), subtitle: text(saved.subtitle), picture: text(saved.picture) };
+}
 
 let theme = $state<ThemePreference>(DEFAULT_THEME);
 let accent = $state<AccentId>(DEFAULT_ACCENT);
+let profile = $state<Profile>(toProfile(undefined));
 let systemPrefersDark = $state(false);
 let saveError = $state('');
 let loadError = $state('');
@@ -53,8 +70,9 @@ function markSaving() {
   document.documentElement.dataset.settingsSaving = String(pending > 0);
 }
 
-function save() {
-  const values = { theme, accent };
+// The profile is written only when it changed.
+function save(changed: { profile?: Profile } = {}) {
+  const values = { theme, accent, ...changed };
   saveError = '';
   pending += 1;
   markSaving();
@@ -80,6 +98,9 @@ export const settings = {
   get accent() {
     return accent;
   },
+  get profile() {
+    return profile;
+  },
   get saveError() {
     return saveError;
   },
@@ -101,6 +122,7 @@ export const settings = {
     }
     theme = isThemePreference(saved.theme) ? saved.theme : DEFAULT_THEME;
     accent = isAccentId(saved.accent) ? saved.accent : DEFAULT_ACCENT;
+    profile = toProfile(saved.profile);
     apply();
   },
 
@@ -114,5 +136,18 @@ export const settings = {
     accent = id;
     apply();
     return save();
+  },
+
+  // Rejects when the picture cannot be written. A failed save sets saveError.
+  async setProfile(changes: ProfileChanges, pictures: PictureStore = pictureStore) {
+    const previous = profile.picture;
+    let picture = changes.picture === null ? '' : previous;
+    if (changes.picture) {
+      picture = await savePicture(pictures, PROFILE_PICTURE_ID, changes.picture, null, new Date());
+    }
+    profile = { name: changes.name, subtitle: changes.subtitle, picture };
+    await save({ profile: $state.snapshot(profile) });
+    // Last, so the saved profile never names a file that is gone.
+    if (!saveError && previous !== picture) await deletePicture(pictures, previous || null);
   },
 };

@@ -1,9 +1,8 @@
 <script lang="ts">
+  import { Select } from '$lib/components/shell';
   import IconButton from './IconButton.svelte';
   import { Textarea } from '$lib/components/ui/textarea';
   import { Label } from '$lib/components/ui/label';
-  import { fieldClass } from '$lib/field';
-  import { cn } from '$lib/utils';
   import { Baby, Briefcase, Handshake, Heart, Plus, Save, Trash2, Utensils, X } from '@lucide/svelte';
   import FieldLabel from './FieldLabel.svelte';
   import { Button } from '$lib/components/ui/button';
@@ -73,12 +72,12 @@
 >
   <Label class="block">
     <FieldLabel as="span" icon={Heart}>Significant other</FieldLabel>
-    <select class={cn(fieldClass, '')} data-testid="partner-picker" bind:value={partner}>
+    <Select data-testid="partner-picker" bind:value={partner}>
       <option value="">Not set</option>
       {#each contacts as contact (contact.id)}
         <option value={String(contact.id)}>{fullName(contact)}</option>
       {/each}
-    </select>
+    </Select>
   </Label>
 
   <div>
@@ -100,12 +99,12 @@
     </ul>
     {#if childChoices.length > 0}
       <div class="mt-2 flex gap-2">
-        <select class={cn(fieldClass, '')} aria-label="Add a child from the contacts" data-testid="child-picker" bind:value={chosenChild}>
+        <Select aria-label="Add a child from the contacts" data-testid="child-picker" bind:value={chosenChild}>
           <option value="">Choose a contact</option>
           {#each childChoices as contact (contact.id)}
             <option value={String(contact.id)}>{fullName(contact)}</option>
           {/each}
-        </select>
+        </Select>
         <Button variant="outline" data-testid="add-child" onclick={addChild}><Plus aria-hidden="true" />Add child</Button>
       </div>
     {/if}

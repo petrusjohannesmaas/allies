@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App from '../App.svelte';
 import Contact from './Contact.svelte';
@@ -91,5 +91,34 @@ describe('deleting from the contact page', () => {
     await waitFor(() => expect(navigation.screen).toBe('home'));
     expect(await screen.findByTestId('contacts-empty')).toBeTruthy();
     expect(await screen.findByTestId('contact-panel-empty')).toBeTruthy();
+  });
+});
+
+describe('opening a contact to edit a part of it', () => {
+  it('opens with only the requested part in edit mode', async () => {
+    const connection = await db();
+    await connection.execute('DELETE FROM contacts');
+    const id = await addContact(connection, { ...blankInput(), firstName: 'Ada' });
+    const inEditMode = (testid: string) =>
+      within(screen.getByTestId(testid)).getByTestId('edit-card').getAttribute('aria-label')?.startsWith('Discard');
+
+    openContact(id, 'notes');
+    render(Contact);
+    await screen.findByTestId('contact-grid');
+    expect(inEditMode('notes')).toBe(true);
+    expect(inEditMode('contact-header')).toBe(false);
+
+    cleanup();
+    openContact(id, 'header');
+    render(Contact);
+    await screen.findByTestId('contact-grid');
+    expect(inEditMode('contact-header')).toBe(true);
+    expect(inEditMode('notes')).toBe(false);
+
+    cleanup();
+    render(Contact);
+    await screen.findByTestId('contact-grid');
+    expect(inEditMode('contact-header')).toBe(false);
+    expect(inEditMode('notes')).toBe(false);
   });
 });
